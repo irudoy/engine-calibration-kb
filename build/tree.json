@@ -396,8 +396,87 @@
         "motorsport"
       ],
       "summary": "MBT vs knock-limited spark, dwell control, per-cylinder trim, knock acoustics, bandpass/windowing/noise floor, retard/recovery, octane learning (DAM/IAM/KLR), ionization sensing.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 4,
+      "topics": [
+        {
+          "id": "closed_loop_knock_octane_learning",
+          "title": "Closed-Loop Knock Control, Retard/Recovery, and Adaptive Octane Learning (DAM/IAM/KLR)",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Explains fast per-cylinder knock retard/recovery dynamics, long-term adaptive octane learning (IAM/DAM, Bosch KLR, GM scalar), and multi-stage knock enrichment and boost-derate escalations.",
+          "path": "topics/05-ignition-knock/closed_loop_knock_octane_learning.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "ion_sense_and_cylinder_pressure_feedback",
+          "title": "Spark-Plug Ionization Sensing (Trionic) and In-Cylinder Pressure Feedback",
+          "kind": "sensor",
+          "profiles": [
+            "si",
+            "motorsport"
+          ],
+          "summary_l0": "Covers direct in-cylinder combustion sensing via spark-plug ionization current (Saab Trionic) and piezo/optical cylinder-pressure transducers for knock, misfire, LPP/MFB50, and IMEP control.",
+          "path": "topics/05-ignition-knock/ion_sense_and_cylinder_pressure_feedback.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "knock_detection_windowing_filtering",
+          "title": "Knock Detection: Acoustic Bandpass Filtering, Crank Windowing, and Noise Floor",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Details DSP bandpass frequency tuning, per-cylinder crank-angle listening windows, background noise-floor characterization, and det-cans verification for reliable knock detection.",
+          "path": "topics/05-ignition-knock/knock_detection_windowing_filtering.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "mbt_vs_knock_limited_spark",
+          "title": "Ignition Timing Calibration: MBT vs Knock-Limited Spark, Compensations, and Per-Cylinder Trim",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Guides ignition advance mapping between MBT and borderline knock limits, IAT/ECT/lambda/VVT spark compensations, high-RPM dwell boundaries, and per-cylinder timing trim.",
+          "path": "topics/05-ignition-knock/mbt_vs_knock_limited_spark.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "06-valvetrain-vvt-vvl",
@@ -409,8 +488,68 @@
         "motorsport"
       ],
       "summary": "Intake/exhaust/dual cam phasing, valve overlap and internal EGR, VVL/VVEL/VTEC/Valvetronic, cam phaser PID control, coupling between cam phase, VE, and knock.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 3,
+      "topics": [
+        {
+          "id": "cam_phaser_ocv_pid_control",
+          "title": "Cam Phaser Hydraulics, OCV PWM Control, and VVT PID Calibration",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Details hydraulic vane cam phaser mechanics, OCV PWM hold-duty calibration, oil pressure/viscosity sensitivity, cam offset homing, and closed-loop VVT PID tuning.",
+          "path": "topics/06-valvetrain-vvt-vvl/cam_phaser_ocv_pid_control.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "vvl_vvel_valvetronic_lift_control",
+          "title": "Variable Valve Lift & Event Control (VTEC, AVS, MIVEC, VVEL, Valvetronic, MultiAir)",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Contrasts two-stage cam-profile switching (VTEC/AVS/MIVEC) with continuously variable lift/event systems (VVEL/Valvetronic/MultiAir) for pumping-loss reduction and seamless torque switchover.",
+          "path": "topics/06-valvetrain-vvt-vvl/vvl_vvel_valvetronic_lift_control.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "vvt_cam_phasing_overlap_iegr",
+          "title": "Variable Valve Timing (VVT): Cam Phasing, Overlap, Scavenging, and Internal EGR",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Explains how intake, exhaust, and dual cam phasing govern IVC torque shaping, valve overlap scavenging vs internal EGR, volumetric efficiency shifts, and knock margin.",
+          "path": "topics/06-valvetrain-vvt-vvl/vvt_cam_phasing_overlap_iegr.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "07-torque-dbw-idle",
@@ -422,8 +561,89 @@
         "motorsport"
       ],
       "summary": "Torque-based coordination (Driver Wish -> limiters -> air/spark paths), efficiency cascades, DBW PID and safety monitoring, airflow + spark reserve idle control, transmission/ESP torque intervention.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 4,
+      "topics": [
+        {
+          "id": "electronic_throttle_dbw_control",
+          "title": "Electronic Throttle Control (DBW / ETC): PID, Feedforward, and Dual-Channel Safety",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Covers dual-track APS/TPS redundancy, nonlinear pedal-to-throttle mapping, H-bridge PID with limp-spring feedforward, and Level-2 safety monitoring for Drive-By-Wire systems.",
+          "path": "topics/07-torque-dbw-idle/electronic_throttle_dbw_control.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "idle_speed_airflow_spark_reserve",
+          "title": "Idle Speed Control: Airflow Base Position, Spark Torque Reserve, and Load Feedforwards",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Combines slow air-path idle control (DBW/IACV base position + PID) with fast bidirectional ignition torque reserve, load feedforwards, and dashpot landing to prevent hunting and stalls.",
+          "path": "topics/07-torque-dbw-idle/idle_speed_airflow_spark_reserve.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "oem_torque_structure_coordination",
+          "title": "OEM Torque-Based ECU Structure: Driver Wish, Limiters, Efficiency Cascade, and Air/Spark Paths",
+          "kind": "model",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Maps the unified OEM torque-coordination pipeline from pedal Driver Wish through arbitrated limiters and spark/lambda efficiency cascades into slow air-path and fast spark-path actuators.",
+          "path": "topics/07-torque-dbw-idle/oem_torque_structure_coordination.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "transmission_esp_torque_intervention",
+          "title": "Transmission (AT/DCT) and Stability Control (ESP/TCS) Torque Intervention",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Explains CAN-bus fast/slow torque requests from AT/DCT transmissions and ESP/TCS stability controllers, upshift cuts, downshift rev-match blips, and clutch-pressure safety.",
+          "path": "topics/07-torque-dbw-idle/transmission_esp_torque_intervention.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "08-forced-induction",
@@ -434,8 +654,84 @@
         "motorsport"
       ],
       "summary": "Compressor and turbine maps (surge/choke), superchargers, feedforward WGDC + PID boost control, boost-by-gear, BOV/recirc, IAT/EGT/EMP/overspeed protection.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 4,
+      "topics": [
+        {
+          "id": "bov_recirc_and_fi_thermal_protection",
+          "title": "Blow-Off/Recirculation Valves, Surge Mitigation, and Forced-Induction Thermal/Overspeed Protection",
+          "kind": "safety",
+          "profiles": [
+            "si",
+            "diesel",
+            "motorsport"
+          ],
+          "summary_l0": "Defines BOV vs recirculation valve operation for surge protection and MAF integrity, alongside layered overboost, turbo overspeed, IAT, EGT, and EMP failsafe strategies.",
+          "path": "topics/08-forced-induction/bov_recirc_and_fi_thermal_protection.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "supercharger_roots_twinscrew_centrifugal",
+          "title": "Mechanical Superchargers: Roots/TVS, Twin-Screw, and Centrifugal Physics",
+          "kind": "physics",
+          "profiles": [
+            "si",
+            "motorsport"
+          ],
+          "summary_l0": "Contrasts Roots/TVS, Twin-Screw, and centrifugal superchargers across compression physics, bypass valves, parasitic crank loss, IAT heat management, and calibration vs turbochargers.",
+          "path": "topics/08-forced-induction/supercharger_roots_twinscrew_centrifugal.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "turbo_compressor_turbine_maps",
+          "title": "Turbocharger Compressor & Turbine Maps, Intercooling, and Exhaust Energy",
+          "kind": "physics",
+          "profiles": [
+            "si",
+            "diesel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers compressor and turbine map physics (corrected flow, PR, surge, choke, efficiency), isentropic charge heating, intercooler effectiveness, EMP/MAP power balance, and scroll/VGT/e-turbo architectures.",
+          "path": "topics/08-forced-induction/turbo_compressor_turbine_maps.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "wastegate_feedforward_pid_boost_control",
+          "title": "Wastegate Boost Control: Feedforward WGDC, Closed-Loop PID, and Solenoid Plumbing",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "diesel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers wastegate actuator mechanics, fail-safe 3-port/4-port and CO2 dome plumbing, base feedforward WGDC calibration before PID, anti-windup staging, and multi-axis boost trims.",
+          "path": "topics/08-forced-induction/wastegate_feedforward_pid_boost_control.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "09-closed-loop-diag",
