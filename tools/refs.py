@@ -296,6 +296,38 @@ def _ocr_pdf_to_text(pdf_path: Path, txt_path: Path, *, dpi: int = 150) -> bool:
         return True
 
 
+def _is_garbled_pdf_text(text: str) -> bool:
+    """Detect broken ToUnicode PDF font encodings (e.g. scrambled symbols in body pages)."""
+    if len(text) < 2000:
+        return False
+    # Inspect the middle body to skip clean cover/copyright pages
+    start = len(text) // 4
+    end = (len(text) * 3) // 4
+    sample = text[start:end]
+    non_ws = [ch for ch in sample if not ch.isspace()]
+    if len(non_ws) < 1000:
+        return False
+    alpha = sum(1 for ch in non_ws if ch.isalpha())
+    punct_noise = sum(
+        1 for ch in non_ws if not ch.isalnum() and ch not in ".,-:/()%"
+    )
+    if punct_noise / len(non_ws) > 0.18:
+        return True
+    if alpha / len(non_ws) < 0.45:
+        return True
+    # Check ratio of normal >=3-letter alphabetic words vs all whitespace tokens
+    tokens = sample.split()
+    if len(tokens) > 200:
+        clean_words = sum(
+            1
+            for tok in tokens
+            if re.fullmatch(r"[A-Za-z\u00c0-\u024f\u0400-\u04ff]{3,}[.,;:!?)]?", tok)
+        )
+        if clean_words / len(tokens) < 0.25:
+            return True
+    return False
+
+
 def _extract_pdf_to_text(pdf_path: Path, txt_path: Path) -> bool:
     pdftotext = shutil.which("pdftotext")
     if not pdftotext:
@@ -308,9 +340,14 @@ def _extract_pdf_to_text(pdf_path: Path, txt_path: Path) -> bool:
         check=False,
     )
     if proc.returncode == 0 and txt_path.exists():
-        # If PDF has almost no embedded text layer (scanned book), fall back to local OCR
-        if txt_path.stat().st_size < 500 and pdf_path.stat().st_size > 200_000:
-            if _ocr_pdf_to_text(pdf_path, txt_path):
+        # Fall back to local OCR for scanned PDFs or broken ToUnicode font maps
+        needs_ocr = txt_path.stat().st_size < 500 and pdf_path.stat().st_size > 200_000
+        if not needs_ocr and pdf_path.stat().st_size > 200_000:
+            extracted = txt_path.read_text(encoding="utf-8", errors="ignore")
+            needs_ocr = _is_garbled_pdf_text(extracted)
+        if needs_ocr:
+            dpi = 220 if pdf_path.stat().st_size < 15_000_000 else 150
+            if _ocr_pdf_to_text(pdf_path, txt_path, dpi=dpi):
                 return True
         return True
     return False

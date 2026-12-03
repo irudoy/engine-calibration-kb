@@ -266,11 +266,11 @@ urls = ["https://link.springer.com/"]
 [lock.kiencke_nielsen_acs]
 fetch_type = "manual-local"
 status = "local-present"
-fetched_at = "2026-12-03T06:59:57Z"
+fetched_at = "2026-12-03T10:03:06Z"
 raw_files = 1
 text_files = 1
-text_bytes = 1336640
-sha256 = "bb172352f3d98992e86f8d5034eddf2f07351a702dad9f25f3e1d7d77c0e66bc"
+text_bytes = 840392
+sha256 = "c7c684edc0e9b94445866467a358ed2d1a597754f82bc841ee37f2c80e38665c"
 urls = ["https://link.springer.com/"]
 
 [lock.link_pclink_help]

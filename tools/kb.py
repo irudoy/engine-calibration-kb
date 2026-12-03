@@ -1096,7 +1096,7 @@ def find_path(root: Path, src: str, dst: str) -> dict[str, Any]:
 
     outgoing, incoming, _ = build_adjacency(topics)
 
-    def bfs(directed_only: bool) -> list[dict[str, str]] | None:
+    def bfs(causal_only: bool) -> list[dict[str, str]] | None:
         visited = {src}
         parent: dict[str, tuple[str, dict[str, str]]] = {}
         q: collections.deque[str] = collections.deque([src])
@@ -1104,6 +1104,8 @@ def find_path(root: Path, src: str, dst: str) -> dict[str, Any]:
             u = q.popleft()
             neighbors: list[tuple[str, dict[str, str]]] = []
             for e in sorted(outgoing[u], key=lambda x: (x.target, x.type)):
+                if causal_only and e.type in ("depends_on", "constrained_by"):
+                    continue
                 neighbors.append(
                     (
                         e.target,
@@ -1116,20 +1118,21 @@ def find_path(root: Path, src: str, dst: str) -> dict[str, Any]:
                         },
                     )
                 )
-            if not directed_only:
-                for e in sorted(incoming[u], key=lambda x: (x.source, x.type)):
-                    neighbors.append(
-                        (
-                            e.source,
-                            {
-                                "from": u,
-                                "to": e.source,
-                                "arrow": f"<--[{e.type}]--",
-                                "type": e.type,
-                                "note": e.note,
-                            },
-                        )
+            for e in sorted(incoming[u], key=lambda x: (x.source, x.type)):
+                if causal_only and e.type not in ("depends_on", "constrained_by"):
+                    continue
+                neighbors.append(
+                    (
+                        e.source,
+                        {
+                            "from": u,
+                            "to": e.source,
+                            "arrow": f"<--[{e.type}]--",
+                            "type": e.type,
+                            "note": e.note,
+                        },
                     )
+                )
             for v, step in neighbors:
                 if v in visited:
                     continue
@@ -1147,10 +1150,10 @@ def find_path(root: Path, src: str, dst: str) -> dict[str, Any]:
                 q.append(v)
         return None
 
-    steps = bfs(directed_only=True)
+    steps = bfs(causal_only=True)
     mode = "directed"
     if steps is None:
-        steps = bfs(directed_only=False)
+        steps = bfs(causal_only=False)
         mode = "undirected"
     return {
         "from": src,

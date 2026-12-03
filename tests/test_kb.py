@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 import kb  # noqa: E402
+import mcp_server  # noqa: E402
 import refs  # noqa: E402
 
 
@@ -339,6 +340,91 @@ class RefsManagerTests(unittest.TestCase):
             self.assertEqual(cov[0]["text_files"], 1)
             hits = refs.search_raw_texts(root, "bandpass filter")
             self.assertEqual(len(hits), 1)
+
+    def test_garbled_pdf_text_detector(self) -> None:
+        clean = ("Internal combustion engine control calibration torque model lambda spark timing. " * 60)
+        garbled = ("?V ?E@.'[.+ !E+ $_TE.+M =. T.V_B[?E; .bI!EV?GE G3 [=. ;!V ?V _V.+ [G [_TE [=. " * 60)
+        self.assertFalse(refs._is_garbled_pdf_text(clean))
+        self.assertTrue(refs._is_garbled_pdf_text(garbled))
+
+
+class McpServerTests(unittest.TestCase):
+    def test_mcp_protocol_and_tools_roundtrip(self) -> None:
+        init_resp = mcp_server.handle_request(
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}},
+            REPO_ROOT,
+        )
+        assert init_resp is not None
+        self.assertEqual(init_resp["result"]["serverInfo"]["name"], "engine-calibration-kb")
+
+        # Notification returns None
+        self.assertIsNone(
+            mcp_server.handle_request({"jsonrpc": "2.0", "method": "notifications/initialized"}, REPO_ROOT)
+        )
+
+        tools_resp = mcp_server.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, REPO_ROOT)
+        assert tools_resp is not None
+        tool_names = {t["name"] for t in tools_resp["result"]["tools"]}
+        self.assertIn("ecal_bootstrap", tool_names)
+        self.assertIn("ecal_search", tool_names)
+        self.assertIn("ecal_diagnose", tool_names)
+        self.assertIn("ecal_refs_search", tool_names)
+
+        # Call search and diagnose via JSON-RPC
+        search_resp = mcp_server.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "ecal_search", "arguments": {"query": "Bosch MG1 Aurix GPF", "limit": 3}},
+            },
+            REPO_ROOT,
+        )
+        assert search_resp is not None
+        self.assertFalse(search_resp["result"]["isError"])
+        self.assertIn("platform_bosch_mg1_md1_modern", search_resp["result"]["content"][0]["text"])
+
+        diag_resp = mcp_server.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "tools/call",
+                "params": {"name": "ecal_diagnose", "arguments": {"symptom": "GDI HPFP rail pressure drop P0087"}},
+            },
+            REPO_ROOT,
+        )
+        assert diag_resp is not None
+        self.assertFalse(diag_resp["result"]["isError"])
+        self.assertIn("symptom_gdi_hpfp_rail_pressure_drop", diag_resp["result"]["content"][0]["text"])
+
+        res_resp = mcp_server.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "resources/read",
+                "params": {"uri": "ecal://graph/report"},
+            },
+            REPO_ROOT,
+        )
+        assert res_resp is not None
+        self.assertIn("Knowledge Graph Report", res_resp["result"]["contents"][0]["text"])
+
+    def test_mcp_stdio_subprocess(self) -> None:
+        import json
+        import subprocess
+
+        req = json.dumps({"jsonrpc": "2.0", "id": 10, "method": "ping"}) + "\n"
+        proc = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "tools" / "mcp_server.py")],
+            input=req,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        reply = json.loads(proc.stdout.strip())
+        self.assertEqual(reply["id"], 10)
+        self.assertEqual(reply["result"], {})
 
 
 if __name__ == "__main__":

@@ -1,0 +1,479 @@
+#!/usr/bin/env python3
+"""Zero-dependency local MCP (Model Context Protocol) server over stdio for engine-calibration-kb.
+
+Requires Python 3.11+ standard library only. Speaks JSON-RPC 2.0 over stdin/stdout
+(supporting both newline-delimited JSON-RPC and Content-Length framed messages).
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+TOOLS_DIR = Path(__file__).resolve().parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+import kb  # noqa: E402
+import refs as refs_mod  # noqa: E402
+
+SERVER_NAME = "engine-calibration-kb"
+SERVER_VERSION = "1.0.0"
+PROTOCOL_VERSION = "2024-11-05"
+
+PROFILE_ENUM = ["all", *kb.VALID_PROFILES]
+
+MCP_TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "ecal_bootstrap",
+        "description": (
+            "Return compact O(1) Layer 0 startup context (core calibration invariants, ECU taxonomy, "
+            "quick formulas, profile overlay, and domain routing map). Call first at the start of an "
+            "ICE/ECU calibration or reverse-engineering task."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "profile": {
+                    "type": "string",
+                    "enum": PROFILE_ENUM,
+                    "default": "all",
+                    "description": "Powertrain profile overlay to load.",
+                }
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "ecal_search",
+        "description": (
+            "Hybrid FTS5 BM25 + graph Personalized PageRank (1-2 hop) search over engine calibration "
+            "topics, returning ranked direct matches and graph-expanded neighbors."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Technical search query."},
+                "profile": {"type": "string", "enum": PROFILE_ENUM, "default": "all"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 6},
+                "expand": {"type": "integer", "minimum": 0, "maximum": 10, "default": 4},
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "ecal_show",
+        "description": (
+            "Read a specific calibration topic card at L0 (1-line summary), L1 (core invariants, "
+            "equations, graph relations, citations), or L2 (complete technical reference)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "topic_id": {"type": "string", "description": "Snake-case topic id."},
+                "level": {
+                    "type": "string",
+                    "enum": ["l0", "l1", "l2"],
+                    "default": "l1",
+                },
+            },
+            "required": ["topic_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "ecal_diagnose",
+        "description": (
+            "Reverse-trace a drivability, mechanical, or datalog symptom to ranked physical root "
+            "causes and mandatory calibration prerequisites to verify first."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "symptom": {
+                    "type": "string",
+                    "description": "Symptom topic id or free-text problem description.",
+                }
+            },
+            "required": ["symptom"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "ecal_impact",
+        "description": (
+            "Trace downstream physical, control, and symptom blast radius when modifying a topic "
+            "or calibration subsystem."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "topic_id": {"type": "string", "description": "Starting topic id."},
+                "depth": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3},
+            },
+            "required": ["topic_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "ecal_path",
+        "description": "Find the shortest causal or dependency chain between two calibration topics.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "from_id": {"type": "string", "description": "Origin topic id."},
+                "to_id": {"type": "string", "description": "Destination topic id."},
+            },
+            "required": ["from_id", "to_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "ecal_list",
+        "description": "List calibration domains and topic ids filtered by powertrain profile.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "profile": {"type": "string", "enum": PROFILE_ENUM, "default": "all"}
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "ecal_refs_search",
+        "description": (
+            "Full-text search across locally extracted primary engineering textbooks and OEM/ECU "
+            "manuals under raw/_text/ (Heywood, Bosch, Guzzella, Isermann, Kiencke, MED9.1, etc.)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Search terms."},
+                "source_id": {
+                    "type": "string",
+                    "description": "Optional source id from sources.toml to scope search.",
+                },
+                "limit": {"type": "integer", "minimum": 1, "maximum": 30, "default": 10},
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
+]
+
+MCP_RESOURCES: list[dict[str, Any]] = [
+    {
+        "uri": "ecal://bootstrap/all",
+        "name": "Full Calibration KB Bootstrap",
+        "description": "Core invariants, ECU taxonomy, quick formulas, all profile overlays, and routing map.",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": "ecal://graph/report",
+        "name": "Compiled Knowledge Graph Report",
+        "description": "Domain coverage, God nodes, cross-domain bridges, communities, and topological order.",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": "ecal://domains",
+        "name": "Calibration Domains Registry",
+        "description": "Canonical JSON listing of all 15 domains and their topic summaries.",
+        "mimeType": "application/json",
+    },
+]
+
+
+def _render_show(root: Path, topic_id: str, level: str) -> str:
+    topics = kb.load_topics(root)
+    sources = kb.load_sources(root)
+    topic_by_id = {t.id: t for t in topics}
+    if topic_id not in topic_by_id:
+        raise KeyError(f"Topic '{topic_id}' not found")
+    t = topic_by_id[topic_id]
+    outgoing, incoming, _ = kb.build_adjacency(topics)
+
+    if level == "l0":
+        return f"`{t.id}` [{t.domain} / {t.kind}]: {t.summary_l0}"
+
+    out: list[str] = [
+        f"# {t.title} (`{t.id}`)",
+        f"Domain: `{t.domain}` | Kind: `{t.kind}` | Profiles: `{', '.join(t.profiles)}` | Updated: `{t.updated}`",
+        f"ECU Families: `{', '.join(t.ecu_families)}`",
+        "",
+        t.l1_body if level == "l1" else t.full_body,
+    ]
+    if outgoing[t.id] or incoming[t.id]:
+        out.append("\n## Graph Relations")
+        for e in outgoing[t.id]:
+            out.append(f"- `--[{e.type}]-->` `{e.target}`: {e.note}")
+        for e in incoming[t.id]:
+            out.append(f"- `<--[{e.type}]--` `{e.source}`: {e.note}")
+    if t.citations:
+        out.append("\n## Pinpoint Citations")
+        for cit in t.citations:
+            out.append(f"- `{cit.source}` ({cit.section}): {cit.fact}")
+    out.append("\n## Sources")
+    for sid in t.sources:
+        src = sources.get(sid)
+        if src:
+            out.append(f"- `{sid}` ({src['access']}): {src['title']} -- {src['url']}")
+        else:
+            out.append(f"- `{sid}`")
+    return "\n".join(out)
+
+
+def _render_list(root: Path, profile: str) -> str:
+    domains = kb.load_domains(root)
+    topics = kb.load_topics(root)
+    by_dom: dict[str, list[kb.Topic]] = {}
+    for t in topics:
+        if profile == "all" or profile in t.profiles:
+            by_dom.setdefault(t.domain, []).append(t)
+    lines: list[str] = []
+    for dom in domains:
+        if profile != "all" and profile not in dom["profiles"]:
+            continue
+        d_id = dom["id"]
+        d_topics = sorted(by_dom.get(d_id, []), key=lambda x: x.id)
+        lines.append(f"{d_id} ({len(d_topics)} topics) -- {dom['title']}")
+        for t in d_topics:
+            lines.append(f"  - {t.id} [{t.kind}]: {t.title}")
+    return "\n".join(lines)
+
+
+def dispatch_tool(root: Path, name: str, arguments: dict[str, Any]) -> tuple[str, bool]:
+    try:
+        if name == "ecal_bootstrap":
+            profile = str(arguments.get("profile", "all"))
+            return kb.assemble_bootstrap(root, profile), False
+
+        if name == "ecal_search":
+            query = str(arguments["query"])
+            profile = str(arguments.get("profile", "all"))
+            limit = int(arguments.get("limit", 6))
+            expand = int(arguments.get("expand", 4))
+            res = kb.search_kb(root, query, profile=profile, limit=limit, expand_hops=expand)
+            return json.dumps(res, indent=2, ensure_ascii=True), False
+
+        if name == "ecal_show":
+            topic_id = str(arguments["topic_id"])
+            level = str(arguments.get("level", "l1"))
+            if level not in ("l0", "l1", "l2"):
+                return f"Invalid level '{level}'. Expected l0, l1, or l2.", True
+            return _render_show(root, topic_id, level), False
+
+        if name == "ecal_diagnose":
+            symptom = str(arguments["symptom"])
+            res = kb.diagnose_symptom(root, symptom)
+            return json.dumps(res, indent=2, ensure_ascii=True), False
+
+        if name == "ecal_impact":
+            topic_id = str(arguments["topic_id"])
+            depth = int(arguments.get("depth", 3))
+            res = kb.trace_impact(root, topic_id, max_depth=depth)
+            return json.dumps(res, indent=2, ensure_ascii=True), False
+
+        if name == "ecal_path":
+            from_id = str(arguments["from_id"])
+            to_id = str(arguments["to_id"])
+            res = kb.find_path(root, from_id, to_id)
+            return json.dumps(res, indent=2, ensure_ascii=True), False
+
+        if name == "ecal_list":
+            profile = str(arguments.get("profile", "all"))
+            return _render_list(root, profile), False
+
+        if name == "ecal_refs_search":
+            query = str(arguments["query"])
+            source_id = arguments.get("source_id")
+            if source_id is not None:
+                source_id = str(source_id) or None
+            limit = int(arguments.get("limit", 10))
+            hits = refs_mod.search_raw_texts(root, query, source_id=source_id, limit=limit)
+            return json.dumps({"query": query, "hits": hits}, indent=2, ensure_ascii=True), False
+
+        return f"Unknown tool: {name}", True
+    except Exception as exc:
+        return f"Error executing {name}: {exc}", True
+
+
+def read_resource(root: Path, uri: str) -> dict[str, Any]:
+    if uri == "ecal://bootstrap/all":
+        return {
+            "uri": uri,
+            "mimeType": "text/markdown",
+            "text": kb.assemble_bootstrap(root, "all"),
+        }
+    if uri == "ecal://graph/report":
+        report_path = root / "build" / "GRAPH_REPORT.md"
+        if not report_path.exists():
+            kb.write_compiled_artifacts(root)
+        return {
+            "uri": uri,
+            "mimeType": "text/markdown",
+            "text": report_path.read_text(encoding="utf-8"),
+        }
+    if uri == "ecal://domains":
+        tree_path = root / "build" / "tree.json"
+        if not tree_path.exists():
+            kb.write_compiled_artifacts(root)
+        return {
+            "uri": uri,
+            "mimeType": "application/json",
+            "text": tree_path.read_text(encoding="utf-8"),
+        }
+    raise KeyError(f"Unknown resource URI: {uri}")
+
+
+def handle_request(msg: dict[str, Any], root: Path) -> dict[str, Any] | None:
+    """Process a single JSON-RPC 2.0 request and return a response dict (or None for notifications)."""
+    method = msg.get("method")
+    req_id = msg.get("id")
+    params = msg.get("params") or {}
+
+    if not isinstance(method, str):
+        if req_id is None:
+            return None
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "error": {"code": -32600, "message": "Invalid Request"},
+        }
+
+    # Notifications (no id) require no response
+    if req_id is None:
+        return None
+
+    if method == "initialize":
+        client_ver = params.get("protocolVersion")
+        proto = str(client_ver) if isinstance(client_ver, str) and client_ver else PROTOCOL_VERSION
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "protocolVersion": proto,
+                "capabilities": {
+                    "tools": {},
+                    "resources": {},
+                },
+                "serverInfo": {
+                    "name": SERVER_NAME,
+                    "version": SERVER_VERSION,
+                },
+            },
+        }
+
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+
+    if method == "tools/list":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": MCP_TOOLS}}
+
+    if method == "tools/call":
+        tool_name = str(params.get("name", ""))
+        arguments = params.get("arguments") or {}
+        if not isinstance(arguments, dict):
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": "Tool arguments must be an object"},
+            }
+        text, is_error = dispatch_tool(root, tool_name, arguments)
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "content": [{"type": "text", "text": text}],
+                "isError": is_error,
+            },
+        }
+
+    if method == "resources/list":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"resources": MCP_RESOURCES}}
+
+    if method == "resources/read":
+        uri = str(params.get("uri", ""))
+        try:
+            item = read_resource(root, uri)
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [item]}}
+        except KeyError as exc:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": str(exc)},
+            }
+
+    return {
+        "jsonrpc": "2.0",
+        "id": req_id,
+        "error": {"code": -32601, "message": f"Method not found: {method}"},
+    }
+
+
+def _read_message(stream: io.BufferedReader) -> tuple[dict[str, Any] | None, str]:
+    """Read one JSON-RPC message; returns (parsed_dict_or_None, framing_mode)."""
+    while True:
+        raw_line = stream.readline()
+        if not raw_line:
+            return None, "jsonl"
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        if stripped.lower().startswith(b"content-length:"):
+            length = int(stripped.split(b":", 1)[1].strip())
+            while True:
+                hdr = stream.readline()
+                if not hdr or hdr in (b"\r\n", b"\n"):
+                    break
+            body = stream.read(length)
+            return json.loads(body.decode("utf-8")), "lsp"
+        return json.loads(stripped.decode("utf-8")), "jsonl"
+
+
+def _write_message(stream: io.BufferedWriter, payload: dict[str, Any], framing: str) -> None:
+    encoded = json.dumps(payload, ensure_ascii=True).encode("utf-8")
+    if framing == "lsp":
+        header = f"Content-Length: {len(encoded)}\r\n\r\n".encode("ascii")
+        stream.write(header + encoded)
+    else:
+        stream.write(encoded + b"\n")
+    stream.flush()
+
+
+def serve_stdio(root: Path) -> int:
+    in_stream = sys.stdin.buffer
+    out_stream = sys.stdout.buffer
+    while True:
+        try:
+            msg, framing = _read_message(in_stream)
+        except Exception as exc:
+            err = {
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32700, "message": f"Parse error: {exc}"},
+            }
+            _write_message(out_stream, err, "jsonl")
+            continue
+        if msg is None:
+            break
+        resp = handle_request(msg, root)
+        if resp is not None:
+            _write_message(out_stream, resp, framing)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Local MCP stdio server for engine-calibration-kb")
+    parser.add_argument("--root", type=Path, default=None, help="Override KB repository root path")
+    args = parser.parse_args(argv)
+    root = args.root.resolve() if args.root else kb.default_repo_root()
+    return serve_stdio(root)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

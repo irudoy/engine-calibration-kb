@@ -24,7 +24,7 @@ engine-calibration-kb/
 |       |-- hev.md
 |       |-- alt-fuel.md
 |       `-- motorsport.md
-|-- topics/              # Layer 1: 66 domain-grouped Markdown cards with TOML frontmatter & typed edges
+|-- topics/              # Layer 1: 71 domain-grouped Markdown cards (10 symptoms, 6 ECU platforms)
 |-- bench/
 |   `-- queries.toml     # Regression benchmark suite (search, diagnose, impact, path)
 |-- build/               # Compiled deterministic outputs (`kb.py build`)
@@ -34,9 +34,10 @@ engine-calibration-kb/
 |   `-- index.sqlite     # Local SQLite FTS5 index (gitignored, rebuilt automatically)
 |-- tools/
 |   |-- kb.py            # Zero-dependency CLI (build, bootstrap, search, show, impact, path, diagnose, check, bench)
-|   `-- refs.py          # Reference fetcher, extractor, and raw corpus search engine
+|   |-- mcp_server.py    # Zero-dependency local MCP server over stdio (JSON-RPC 2.0)
+|   `-- refs.py          # Reference fetcher, extractor, OCR fallback, and raw corpus search engine
 `-- tests/
-    `-- test_kb.py       # Unit, integrity, and benchmark tests (`python3 -m unittest`)
+    `-- test_kb.py       # Unit, integrity, MCP, and benchmark tests (`python3 -m unittest`)
 ```
 
 ## Quick Start
@@ -84,12 +85,29 @@ python3 tools/kb.py refs probe "https://www.ecumaster.com/user-manuals/"
 
 For portal-gated racing ECU software (`motec_manuals`, `haltech_manuals`, `emtron_manuals`, `syvecs_manuals`) or local textbooks (`reference-book`), drop downloaded `.exe`/`.msi`/`.zip`/`.chm`/`.pdf` files into `raw/local/<source_id>/` and run `python3 tools/kb.py refs fetch --id <source_id>` -- the extractor recursively unpacks nested archives/CHMs and extracts plain text into `raw/_text/<source_id>/`.
 
-## Manual Agent Integration
+## Local MCP Server & Agent Integration
 
-To wire this KB into any coding or research agent later, instruct the agent at the start of a calibration task to:
+`tools/mcp_server.py` exposes the entire knowledge base over standard MCP JSON-RPC 2.0 stdio with zero external dependencies:
+- **Tools:** `ecal_bootstrap`, `ecal_search`, `ecal_show`, `ecal_diagnose`, `ecal_impact`, `ecal_path`, `ecal_list`, `ecal_refs_search`.
+- **Resources:** `ecal://bootstrap/all`, `ecal://graph/report`, `ecal://domains`.
+
+Example MCP client configuration (`mcpServers`):
+
+```json
+{
+  "mcpServers": {
+    "engine-calibration-kb": {
+      "command": "python3",
+      "args": ["/Users/isrudoy/src/docs/engine-calibration-kb/tools/mcp_server.py"]
+    }
+  }
+}
+```
+
+When using the CLI directly instead of MCP, instruct the agent at the start of a calibration task to:
 1. Run `python3 /Users/isrudoy/src/docs/engine-calibration-kb/tools/kb.py bootstrap --profile <profile>` to load core invariants, taxonomy, formulas, and the graph map.
-2. Use `search`, `show --level l1`, `impact`, `path`, and `diagnose` to pull only the exact nodes needed instead of loading the entire repository.
-3. Escalate to `show --level l2` only for the specific topics relevant to the active decision.
+2. Use `search`, `diagnose`, `show --level l1`, `impact`, and `path` to pull only the exact nodes needed instead of loading the entire repository.
+3. Escalate to `show --level l2` or `refs search` only for the specific topics and primary references relevant to the active decision.
 
 ## Running Tests
 
