@@ -1192,8 +1192,28 @@
         "motorsport"
       ],
       "summary": "Cross-platform mapping across Standalone (MS3, MaxxECU, Link, MoTeC, ECUMaster, rusEFI, Speeduino) and OEM platforms (Bosch Motronic/EDC, Siemens MS4x, Hitachi/Nissan, Denso/Subaru, GM VVE, Ford HDFX, Saab Trionic).",
-      "topic_count": 5,
+      "topic_count": 6,
       "topics": [
+        {
+          "id": "platform_bosch_mg1_md1_modern",
+          "title": "Modern Bosch Platform: MG1 (Gasoline/Hybrid) and MD1 (Diesel) Next-Gen Architectures",
+          "kind": "platform",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Details Bosch MG1 (gasoline/hybrid) and MD1 (diesel) architectures: unified TriCore/SPC58 platform, 350-bar GDI/GPF lambda=1 WOT emissions constraints, 48V/PHEV torque coordination, and HSM security.",
+          "path": "topics/14-ecu-architectures/platform_bosch_mg1_md1_modern.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
         {
           "id": "platform_bosch_motronic_and_edc",
           "title": "Bosch OEM Architectures: Motronic (ME7, MED9, MED17, MG1) and Diesel EDC (EDC15, EDC16, EDC17, MD1)",
@@ -1303,7 +1323,7 @@
         "motorsport"
       ],
       "summary": "End-to-end calibration workflow, steady-state vs road tuning, Design of Experiments (DoE), datalog diagnostics, validation checklists, failure triage and hard safety boundaries.",
-      "topic_count": 9,
+      "topic_count": 13,
       "topics": [
         {
           "id": "calibration_workflow_dyno_vs_road",
@@ -1387,6 +1407,44 @@
           ]
         },
         {
+          "id": "symptom_cold_start_stall_and_flooding",
+          "title": "Symptom: Hard Cold Start, Cylinder Flooding, Post-Start Stall, and Hot-Soak Restart Lean",
+          "kind": "symptom",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Diagnostic playbook separating cold-start cranking failures, cylinder washdown/flooding, 3-10 s ASE post-start stalls, sub-10 C E85 volatility walls, and hot-soak restart leanouts.",
+          "path": "topics/15-methodology-safety/symptom_cold_start_stall_and_flooding.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        },
+        {
+          "id": "symptom_dbw_torque_monitor_throttle_cut",
+          "title": "Symptom: Unexpected DBW Throttle Closure Under WOT, Torque-Monitor Cut, and Limp-Home (P0606/P0068/P2101)",
+          "kind": "symptom",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Diagnostic playbook for mid-WOT electronic throttle closure ('invisible wall') and DBW limp modes, isolating torque-model mismatches (KFMIRL/KFMIOP/IPC), MAF/MAP plausibility faults, and dual-track sensor drops.",
+          "path": "topics/15-methodology-safety/symptom_dbw_torque_monitor_throttle_cut.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        },
+        {
           "id": "symptom_diesel_black_smoke_high_egt",
           "title": "Symptom: Diesel Excessive Black Smoke (Soot), High EGT, and Rapid DPF Plugging",
           "kind": "symptom",
@@ -1395,6 +1453,25 @@
           ],
           "summary_l0": "Diagnostic playbook for diesel black smoke, runaway pre-turbine EGT (> 850 C), and frequent DPF regens, isolating boost/EGR air deficits, defeated smoke limiters, and late EOI.",
           "path": "topics/15-methodology-safety/symptom_diesel_black_smoke_high_egt.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        },
+        {
+          "id": "symptom_gdi_hpfp_rail_pressure_drop",
+          "title": "Symptom: GDI / CRDI High-Pressure Fuel Rail Drop, Injection Window Overrun, and P0087/P0088 Faults",
+          "kind": "symptom",
+          "profiles": [
+            "si",
+            "diesel",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Diagnostic playbook for GDI and CRDI high-pressure rail collapse (P0087/P0088), cam-lobe HPFP volume ceilings on E85/boost, LPFP feed starvation, and GDI crank-angle window overrun.",
+          "path": "topics/15-methodology-safety/symptom_gdi_hpfp_rail_pressure_drop.md",
           "sections": [
             "L1: Core Invariants & Equations",
             "Observable Datalog Signatures",
@@ -1469,6 +1546,25 @@
           ],
           "summary_l0": "Diagnostic playbook for throttle tip-in hesitation, transient lean spikes, and intake pops, separating steady-state VE/injector errors from wall-wetting (X-tau), async dTPS, and rich-misfire traps.",
           "path": "topics/15-methodology-safety/symptom_tip_in_lean_stumble.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        },
+        {
+          "id": "symptom_vvt_tracking_and_bank_skew",
+          "title": "Symptom: VVT Cam Tracking Error, Bank-to-Bank Skew, Opposite STFT Split, and P0011/P0016/P0021 Faults",
+          "kind": "symptom",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Diagnostic playbook for VVT cam-phaser lag, stuck phasers, and Bank 1 vs Bank 2 angular skew on V/Boxer engines causing opposing fuel trims, uneven knock, and P0011/P0016/P0021 faults.",
+          "path": "topics/15-methodology-safety/symptom_vvt_tracking_and_bank_skew.md",
           "sections": [
             "L1: Core Invariants & Equations",
             "Observable Datalog Signatures",

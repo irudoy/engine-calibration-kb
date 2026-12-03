@@ -45,6 +45,11 @@ type = "implemented_by"
 target = "platform_gm_vve_and_ford_hdfx"
 note = "GM Virtual Torque and Ford HDFX Forward/Inverse Torque coordinate DBW, boost, and automatic TCUs."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_dbw_torque_monitor_throttle_cut"
+note = "Mismatched forward/inverse torque tables (KFMIRL/KFMIOP) or unraised torque limiters force mid-WOT DBW throttle closure."
+
 [[citations]]
 source = "bosch_funktionsrahmen"
 section = "MDFAW / MDKOL / MDVER / MDZUL (Torque Coordinator & Efficiency Cascade, VAG MED9.1)"

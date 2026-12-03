@@ -45,6 +45,16 @@ type = "affects"
 target = "wastegate_feedforward_pid_boost_control"
 note = "Flex-fuel blending scales boost targets safely upward as ethanol percentage rises from E0 to E85."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_cold_start_stall_and_flooding"
+note = "Ethanol lacks volatile light hydrocarbons below 10-15 C, causing hard starts or stalls without steep cold cranking/ASE multipliers."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_gdi_hpfp_rail_pressure_drop"
+note = "E85 demands +42-43% more fuel volume than E0, frequently saturating stock cam-driven GDI HPFP stroke volume under boost."
+
 [[citations]]
 source = "motec_manuals"
 section = "M1 Flex Fuel User Guide (Fuel Composition, Density, Stoich & Blending)"

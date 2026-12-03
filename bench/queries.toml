@@ -181,6 +181,11 @@ query = "Bosch Motronic KFMIRL KFMIOP torque coordinator efficiency cascade"
 profile = "all"
 expect_top1 = ["oem_torque_structure_coordination", "platform_bosch_motronic_and_edc"]
 
+[[search]]
+query = "Bosch MG1 MD1 Aurix HSM GPF lambda 1 WOT electric wastegate"
+profile = "all"
+expect_top1 = ["platform_bosch_mg1_md1_modern"]
+
 # Symptom diagnosis checks
 [[diagnose]]
 query = "tip-in lean stumble hesitation on rapid throttle stab"
@@ -211,6 +216,26 @@ expect_causes = ["wastegate_feedforward_pid_boost_control", "bov_recirc_and_fi_t
 query = "diesel black smoke soot and high EGT under load"
 expect_symptom = "symptom_diesel_black_smoke_high_egt"
 expect_causes = ["bosch_edc_torque_smoke_iq_chain", "diesel_soi_duration_eoi_calibration", "diesel_vgt_egr_dpf_scr_aftertreatment"]
+
+[[diagnose]]
+query = "hard cold start flooding and stall 5 seconds after catch on E85"
+expect_symptom = "symptom_cold_start_stall_and_flooding"
+expect_causes = ["cranking_ase_wue_dfco", "ethanol_e85_flex_fuel_blending", "crank_cam_triggers_sync"]
+
+[[diagnose]]
+query = "GDI HPFP rail pressure drop P0087 under boost on E85"
+expect_symptom = "symptom_gdi_hpfp_rail_pressure_drop"
+expect_causes = ["gdi_dual_injection_timing", "ethanol_e85_flex_fuel_blending", "crdi_rail_pressure_multi_injection"]
+
+[[diagnose]]
+query = "unexpected DBW throttle closure under WOT torque monitor P0606 P0068"
+expect_symptom = "symptom_dbw_torque_monitor_throttle_cut"
+expect_causes = ["oem_torque_structure_coordination", "electronic_throttle_dbw_control", "obd_rationality_checks_and_limp_home"]
+
+[[diagnose]]
+query = "VVT cam tracking lag bank to bank skew opposite STFT P0011 P0021"
+expect_symptom = "symptom_vvt_tracking_and_bank_skew"
+expect_causes = ["cam_phaser_ocv_pid_control", "vvt_cam_phasing_overlap_iegr"]
 
 # Physical & calibration impact checks
 [[impact]]

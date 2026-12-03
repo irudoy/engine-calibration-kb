@@ -30,6 +30,11 @@ type = "related_to"
 target = "bov_recirc_and_fi_thermal_protection"
 note = "Boost positive/negative deviation monitors and thermal cuts share the ECU fault-reaction matrix."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_dbw_torque_monitor_throttle_cut"
+note = "Unadjusted MAF/MAP/TPS plausibility thresholds (P0068/P0101) trigger Tier-2 DBW limp closure on modified high-flow engines."
+
 [[citations]]
 source = "bosch_gasoline_mgmt"
 section = "On-Board Diagnosis (OBD): Electrical, Plausibility & Substitute-Function Monitoring"

@@ -40,6 +40,11 @@ type = "causes_symptom"
 target = "symptom_boost_oscillation_overboost"
 note = "Carbon-seized VGT nozzle rings or poorly shaped N75 feedforward tables cause P0234 overboost limp and surge."
 
+[[edges]]
+type = "implemented_by"
+target = "platform_bosch_mg1_md1_modern"
+note = "Bosch MD1 coordinates dual-loop HP+LP EGR, 2500-bar CRDI, and twin-dosing Euro 6d SCR aftertreatment."
+
 [[citations]]
 source = "bosch_diesel_mgmt"
 section = "Variable Turbine Geometry (VTG), Exhaust Gas Recirculation & DPF/SCR Systems"

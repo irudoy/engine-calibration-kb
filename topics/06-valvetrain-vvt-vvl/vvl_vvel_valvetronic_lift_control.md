@@ -35,6 +35,11 @@ type = "affects"
 target = "otto_atkinson_miller_cycles"
 note = "Continuous low-lift early-IVC (Valvetronic/VVEL/MultiAir) modulates load directly via the intake valves, minimizing throttle pumping losses."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_vvt_tracking_and_bank_skew"
+note = "Eccentric-shaft / VVEL bank-to-bank end-stop drift or binding produces asymmetric bank filling and DBW limp fallback."
+
 [[citations]]
 source = "bosch_gasoline_mgmt"
 section = "Variable Valve Lift & Fully Variable Valve Control (Valvetronic / Electrohydraulic)"

@@ -40,6 +40,11 @@ type = "causes_symptom"
 target = "symptom_idle_hunting_and_stall"
 note = "DFCO resume RPM set too close to idle or missing resume wall-wetting prime causes clutch-in coasting stalls."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_cold_start_stall_and_flooding"
+note = "Miscalibrated cranking fuel, ASE decay, or WUE across ECT causes hard starting, cylinder flooding, or 3-10 s post-start stalls."
+
 [[citations]]
 source = "maxxecu_webhelp"
 section = "settings-fuel-fuel_start_warmup_ase.html & settings-fuel-overrun_fuel_cut.html"

@@ -41,6 +41,11 @@ target = "symptom_idle_hunting_and_stall"
 note = "Steep VE/lambda slopes around idle MAP/RPM create self-sustaining idle RPM oscillations."
 
 [[edges]]
+type = "causes_symptom"
+target = "symptom_cold_start_stall_and_flooding"
+note = "Missing low-airflow Charge Temperature Blending causes severe hot-soak restart leanouts when IAT reads 25-40 C above true air."
+
+[[edges]]
 type = "implemented_by"
 target = "platform_standalone_ecus"
 note = "Modern standalone ECUs default to Modeled Speed Density VE with IAT/ECT charge-temperature blending."

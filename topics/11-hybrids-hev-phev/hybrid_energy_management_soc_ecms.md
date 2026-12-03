@@ -30,6 +30,11 @@ type = "affects"
 target = "regenerative_braking_torque_blending"
 note = "Target SOC headroom and BMS charge-power limits bound maximum allowable regenerative braking energy."
 
+[[edges]]
+type = "implemented_by"
+target = "platform_bosch_mg1_md1_modern"
+note = "Bosch MG1/MD1 integrate 48V P0/P1 mild-hybrid and P2 PHEV torque arbitration directly into the powertrain ECU."
+
 [[citations]]
 source = "nrel_fastsim_docs"
 section = "FASTSim Powertrain Energy Management (CD/CS SOC Control & Engine-On Thresholds)"

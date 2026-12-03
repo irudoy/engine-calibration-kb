@@ -20,6 +20,11 @@ type = "related_to"
 target = "airflow_pressure_temp_sensors"
 note = "Accurate instantaneous RPM and engine cycle phase from the trigger decoder clock all cylinder airflow and sensor sampling tasks."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_cold_start_stall_and_flooding"
+note = "Weak cold-cranking VR amplitude, wrong arming threshold, or low-voltage sync drops prevent cranking ignition/injection."
+
 [[citations]]
 source = "link_pclink_help"
 section = "Trigger Setup, Arming Thresholds & Trigger Calibration"

@@ -30,6 +30,11 @@ type = "affects"
 target = "oem_torque_structure_coordination"
 note = "DBW decouples accelerator pedal angle from throttle blade opening so the ECU can coordinate torque, cruise, idle, and traction."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_dbw_torque_monitor_throttle_cut"
+note = "Dual-track APS/TPS correlation mismatch, H-bridge tracking faults, or Level-2 safety trips force immediate DBW limp-home closure."
+
 [[citations]]
 source = "bosch_gasoline_mgmt"
 section = "Electronic Throttle Control (EGAS) & Three-Level Monitoring Concept"

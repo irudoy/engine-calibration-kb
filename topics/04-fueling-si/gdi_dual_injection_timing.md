@@ -45,6 +45,16 @@ type = "causes_symptom"
 target = "symptom_knock_and_dam_drop"
 note = "Improper early GDI SOI liner wetting or late compression EOI promotes LSPI and detonation."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_gdi_hpfp_rail_pressure_drop"
+note = "HPFP cam-lobe saturation, spill-valve mis-phasing, or high-RPM GDI angle-window overrun triggers P0087 and WOT fuel starvation."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_bosch_mg1_md1_modern"
+note = "Bosch MG1 orchestrates 350-bar multi-pulse GDI, dual PFI+GDI staging, and GPF soot constraints."
+
 [[citations]]
 source = "bosch_gasoline_mgmt"
 section = "Gasoline Direct Injection (DI-Motronic: Homogeneous, Stratified & Multi-Injection)"

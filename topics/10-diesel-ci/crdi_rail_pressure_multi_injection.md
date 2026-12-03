@@ -30,6 +30,11 @@ type = "affects"
 target = "diesel_ci_combustion_ignition_delay"
 note = "Pilot injection pre-heats the chamber to slash main ignition delay and noise, while higher rail pressure shrinks spray droplet size."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_gdi_hpfp_rail_pressure_drop"
+note = "Lift-pump starvation, worn CP4/CP3 plungers, leaking injector returns, or PRV trips cause CRDI rail pressure collapse (P0087/P0088)."
+
 [[citations]]
 source = "bosch_diesel_mgmt"
 section = "Common-Rail Injection System (CP3/CP4 Pumps, MPROP/DRV & CRI/CRIN Injectors)"

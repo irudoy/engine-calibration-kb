@@ -40,6 +40,11 @@ type = "affects"
 target = "speed_density_ve_model"
 note = "Any VVT target table change shifts cylinder VE by 10-30% and requires re-verifying airflow and fuel maps."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_vvt_tracking_and_bank_skew"
+note = "Commanding target angles beyond physical phaser stops or ignoring bank-to-bank skew drives opposing STFTs and single-bank knock."
+
 [[citations]]
 source = "heywood_ice_fundamentals"
 section = "Sec. 6.3 & 6.5: Valve Timing Effects on Volumetric Efficiency & Residual Gas"

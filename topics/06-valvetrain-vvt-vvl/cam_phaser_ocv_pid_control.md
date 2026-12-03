@@ -25,6 +25,11 @@ type = "affects"
 target = "vvt_cam_phasing_overlap_iegr"
 note = "Phaser tracking accuracy and slew rate determine whether commanded cam overlap targets are realized cleanly during transients."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_vvt_tracking_and_bank_skew"
+note = "Low hot oil pressure, clogged OCV screens, hold-duty drift, or PID stop-windup cause P0011/P0021 tracking lag and bank-to-bank skew."
+
 [[citations]]
 source = "maxxecu_webhelp"
 section = "settings-vvt-control_intake_or_exhaust_cam.html (VVT Cam Control & Hold Duty)"
