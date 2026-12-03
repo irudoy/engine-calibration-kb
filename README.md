@@ -68,10 +68,14 @@ python3 tools/kb.py sources
 
 # Manage local raw/ reference cache (gitignored) and sources.lock.toml (tracked)
 python3 tools/kb.py refs status
+python3 tools/kb.py refs coverage
 python3 tools/kb.py refs verify
 python3 tools/kb.py refs fetch
 python3 tools/kb.py refs search "wall wetting"
+python3 tools/kb.py refs probe "https://www.ecumaster.com/user-manuals/"
 ```
+
+For portal-gated racing ECU software (`motec_manuals`, `haltech_manuals`, `emtron_manuals`, `syvecs_manuals`) or local textbooks (`reference-book`), drop downloaded `.exe`/`.msi`/`.zip`/`.chm`/`.pdf` files into `raw/local/<source_id>/` and run `python3 tools/kb.py refs fetch --id <source_id>` -- the extractor recursively unpacks nested archives/CHMs and extracts plain text into `raw/_text/<source_id>/`.
 
 ## Manual Agent Integration
 

@@ -24,8 +24,9 @@ from pathlib import Path
 from typing import Any
 
 USER_AGENT = "engine-calibration-kb/1.0 (+local-reference-fetcher)"
-VALID_FETCH_TYPES = frozenset({"git", "pdf", "html", "manual-local"})
+VALID_FETCH_TYPES = frozenset({"git", "pdf", "html", "html-pdf-index", "installer-extract", "manual-local"})
 TEXT_REPO_EXTENSIONS = frozenset({".md", ".markdown", ".txt", ".rst", ".adoc"})
+ARCHIVE_EXTENSIONS = frozenset({".exe", ".msi", ".zip", ".7z", ".cab", ".chm"})
 MAX_REPO_TEXT_BYTES = 2 * 1024 * 1024  # 2 MB per markdown/text file
 
 
@@ -258,31 +259,152 @@ def _extract_git_texts(raw_dir: Path, text_dir: Path) -> int:
     return count
 
 
+def _unpack_archive(archive_path: Path, out_dir: Path) -> bool:
+    """Unpack EXE/MSI/ZIP/CAB/CHM into out_dir using available system extractors."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ext = archive_path.suffix.lower()
+
+    # Try Inno Setup extractor first for .exe if available
+    inno = shutil.which("innoextract")
+    if ext == ".exe" and inno:
+        proc = subprocess.run(
+            [inno, "-s", "-d", str(out_dir), str(archive_path)],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        if proc.returncode == 0 and any(out_dir.iterdir()):
+            return True
+
+    if ext == ".cab":
+        cabex = shutil.which("cabextract")
+        if cabex:
+            proc = subprocess.run(
+                [cabex, "-q", "-d", str(out_dir), str(archive_path)],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+            if proc.returncode == 0 and any(out_dir.iterdir()):
+                return True
+
+    sevenz = shutil.which("7z") or shutil.which("7zz")
+    if sevenz:
+        proc = subprocess.run(
+            [sevenz, "x", "-y", "-bd", f"-o{out_dir}", str(archive_path)],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+        if any(out_dir.iterdir()):
+            return True
+
+    if ext == ".zip":
+        unzip = shutil.which("unzip")
+        if unzip:
+            proc = subprocess.run(
+                [unzip, "-qo", str(archive_path), "-d", str(out_dir)],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+            if proc.returncode == 0 and any(out_dir.iterdir()):
+                return True
+
+    return False
+
+
+def _extract_docs_from_tree(src_dir: Path, text_dir: Path, *, max_depth: int = 3) -> int:
+    """Recursively unpack nested CHM/CAB/MSI/ZIP and extract PDF/HTML/MD/TXT docs."""
+    work_root = src_dir / "_nested_unpack"
+    frontier = [src_dir]
+    visited_archives: set[Path] = set()
+
+    for depth in range(max_depth):
+        next_frontier: list[Path] = []
+        for folder in frontier:
+            for item in sorted(p for p in folder.rglob("*") if p.is_file()):
+                if "_nested_unpack" in item.parts and depth == 0:
+                    continue
+                if item.suffix.lower() in ARCHIVE_EXTENSIONS and item not in visited_archives:
+                    visited_archives.add(item)
+                    dest = work_root / f"d{depth}_{item.stem}"
+                    if _unpack_archive(item, dest):
+                        next_frontier.append(dest)
+        if not next_frontier:
+            break
+        frontier = next_frontier
+
+    if text_dir.exists():
+        shutil.rmtree(text_dir)
+    text_dir.mkdir(parents=True, exist_ok=True)
+
+    text_count = 0
+    seen_rel: set[str] = set()
+    for path in sorted(p for p in src_dir.rglob("*") if p.is_file()):
+        ext = path.suffix.lower()
+        name_low = path.name.lower()
+        # Skip license/uninstall boilerplate or huge binaries
+        if path.stat().st_size > 15 * 1024 * 1024 and ext != ".pdf":
+            continue
+        rel = path.relative_to(src_dir)
+        # Compact path if inside _nested_unpack
+        rel_str = rel.as_posix().replace("_nested_unpack/", "")
+        if rel_str in seen_rel:
+            continue
+
+        if ext == ".pdf":
+            dest = text_dir / Path(rel_str).with_suffix(".txt")
+            if _extract_pdf_to_text(path, dest) and dest.stat().st_size > 100:
+                seen_rel.add(rel_str)
+                text_count += 1
+        elif ext in (".html", ".htm"):
+            # Skip tiny index/frame stubs
+            raw_html = path.read_text(encoding="utf-8", errors="replace")
+            cleaned = html_to_text(raw_html)
+            if len(cleaned.strip()) < 80:
+                continue
+            dest = text_dir / Path(rel_str).with_suffix(".txt")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(cleaned, encoding="utf-8")
+            seen_rel.add(rel_str)
+            text_count += 1
+        elif ext in TEXT_REPO_EXTENSIONS and not name_low.startswith(("eula", "license", "notice")):
+            if path.stat().st_size > MAX_REPO_TEXT_BYTES or path.stat().st_size < 10:
+                continue
+            dest = text_dir / rel_str
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, dest)
+            seen_rel.add(rel_str)
+            text_count += 1
+
+    if work_root.exists():
+        shutil.rmtree(work_root)
+    return text_count
+
+
 def _extract_local_manual(local_dir: Path, text_dir: Path) -> tuple[int, int]:
     if text_dir.exists():
         shutil.rmtree(text_dir)
     if not local_dir.exists():
         return 0, 0
-    raw_files = 0
-    text_files = 0
-    for path in sorted(p for p in local_dir.rglob("*") if p.is_file()):
-        raw_files += 1
-        rel = path.relative_to(local_dir)
-        ext = path.suffix.lower()
-        if ext == ".pdf":
-            dest = text_dir / rel.with_suffix(".txt")
-            if _extract_pdf_to_text(path, dest):
-                text_files += 1
-        elif ext in TEXT_REPO_EXTENSIONS:
-            dest = text_dir / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, dest)
-            text_files += 1
-        elif ext in (".html", ".htm"):
-            dest = text_dir / rel.with_suffix(".txt")
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(html_to_text(path.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
-            text_files += 1
+    raw_files = sum(1 for p in local_dir.rglob("*") if p.is_file())
+    if raw_files == 0:
+        return 0, 0
+    # Copy to temp unpack dir so local_dir stays untouched when unpacking EXE/CHM/ZIP
+    unpack_tmp = local_dir.parent.parent / "_unpack" / f"local_{local_dir.name}"
+    if unpack_tmp.exists():
+        shutil.rmtree(unpack_tmp)
+    shutil.copytree(local_dir, unpack_tmp)
+    try:
+        text_files = _extract_docs_from_tree(unpack_tmp, text_dir)
+    finally:
+        if unpack_tmp.exists():
+            shutil.rmtree(unpack_tmp)
     return raw_files, text_files
 
 
@@ -292,6 +414,7 @@ def fetch_source(
     meta: dict[str, Any],
     *,
     force: bool = False,
+    reextract: bool = False,
     timeout: int = 30,
 ) -> dict[str, Any]:
     fetch_type = str(meta.get("fetch_type", "manual-local")).strip()
@@ -409,7 +532,70 @@ def fetch_source(
             "urls": [repo_url],
         }
 
-    # pdf or html
+    if fetch_type == "installer-extract":
+        if raw_dir.exists() and text_dir.exists() and not force and not reextract:
+            digest, text_count, text_bytes = _hash_directory(text_dir)
+            _, raw_count, _ = _hash_directory(raw_dir)
+            if raw_count > 0 and text_count > 0:
+                return {
+                    "fetch_type": fetch_type,
+                    "status": "fetched",
+                    "fetched_at": now_iso,
+                    "raw_files": raw_count,
+                    "text_files": text_count,
+                    "text_bytes": text_bytes,
+                    "sha256": digest,
+                    "urls": urls,
+                }
+        unpack_dir = root / "raw" / "_unpack" / source_id
+        if unpack_dir.exists():
+            shutil.rmtree(unpack_dir)
+        unpack_dir.mkdir(parents=True, exist_ok=True)
+
+        fetched_urls: list[str] = []
+        raw_count = 0
+        try:
+            existing_raws = sorted(p for p in raw_dir.iterdir() if p.is_file()) if raw_dir.exists() else []
+            if reextract and existing_raws and not force:
+                for fpath in existing_raws:
+                    raw_count += 1
+                    shutil.copy2(fpath, unpack_dir / fpath.name)
+                fetched_urls = urls
+            else:
+                if raw_dir.exists():
+                    shutil.rmtree(raw_dir)
+                raw_dir.mkdir(parents=True, exist_ok=True)
+                for idx, url in enumerate(urls, start=1):
+                    data, _ = _download_bytes(url, timeout=max(timeout, 120))
+                    fetched_urls.append(url)
+                    fname = _safe_filename(url, "", idx)
+                    fpath = raw_dir / fname
+                    fpath.write_bytes(data)
+                    raw_count += 1
+                    shutil.copy2(fpath, unpack_dir / fname)
+            text_count = _extract_docs_from_tree(unpack_dir, text_dir)
+        finally:
+            if unpack_dir.exists():
+                shutil.rmtree(unpack_dir)
+
+        if text_count == 0:
+            raise RuntimeError(
+                f"{source_id}: downloaded {raw_count} archive(s), but extracted 0 doc files "
+                "(installer format may require `innoextract` or custom unpacker)"
+            )
+        digest, _, text_bytes = _hash_directory(text_dir)
+        return {
+            "fetch_type": fetch_type,
+            "status": "fetched",
+            "fetched_at": now_iso,
+            "raw_files": raw_count,
+            "text_files": text_count,
+            "text_bytes": text_bytes,
+            "sha256": digest,
+            "urls": fetched_urls,
+        }
+
+    # pdf, html, or html-pdf-index
     if raw_dir.exists() and text_dir.exists() and not force:
         digest, text_count, text_bytes = _hash_directory(text_dir)
         _, raw_count, _ = _hash_directory(raw_dir)
@@ -432,37 +618,72 @@ def fetch_source(
     raw_dir.mkdir(parents=True, exist_ok=True)
     text_dir.mkdir(parents=True, exist_ok=True)
 
-    raw_count = 0
-    text_count = 0
-    fetched_urls: list[str] = []
-
-    for idx, url in enumerate(urls, start=1):
-        data, _ = _download_bytes(url, timeout=timeout)
-        fetched_urls.append(url)
-        if fetch_type == "pdf":
-            fname = _safe_filename(url, ".pdf", idx)
-            pdf_path = raw_dir / fname
-            pdf_path.write_bytes(data)
-            raw_count += 1
-            txt_path = text_dir / Path(fname).with_suffix(".txt")
-            if _extract_pdf_to_text(pdf_path, txt_path):
-                text_count += 1
-        elif fetch_type == "html":
+    def _fetch_one(idx_url: tuple[int, str]) -> tuple[str | None, int, int, str | None]:
+        idx, url = idx_url
+        try:
+            data, _ = _download_bytes(url, timeout=timeout)
+            if fetch_type == "pdf":
+                fname = _safe_filename(url, ".pdf", idx)
+                pdf_path = raw_dir / fname
+                pdf_path.write_bytes(data)
+                txt_path = text_dir / Path(fname).with_suffix(".txt")
+                t_ok = 1 if _extract_pdf_to_text(pdf_path, txt_path) else 0
+                return url, 1, t_ok, None
+            if fetch_type == "html-pdf-index":
+                page_html = data.decode("utf-8", errors="replace")
+                pdf_matches = re.findall(r'href=["\']([^"\']+\.pdf(?:\?[^"\']*)?)["\']', page_html, flags=re.IGNORECASE)
+                if not pdf_matches:
+                    return None, 0, 0, f"no PDF link found on {url}"
+                pdf_url = urllib.parse.urljoin(url, pdf_matches[0])
+                pdf_bytes, _ = _download_bytes(pdf_url, timeout=max(timeout, 30))
+                fname = _safe_filename(pdf_url, ".pdf", idx)
+                pdf_path = raw_dir / fname
+                pdf_path.write_bytes(pdf_bytes)
+                txt_path = text_dir / Path(fname).with_suffix(".txt")
+                t_ok = 1 if _extract_pdf_to_text(pdf_path, txt_path) else 0
+                return pdf_url, 1, t_ok, None
+            # html
             fname = _safe_filename(url, ".html", idx)
+            # Avoid filename collisions across same leaf names (e.g. index.php?title=...)
+            if "?" in url:
+                q_slug = re.sub(r"[^A-Za-z0-9._-]+", "_", urllib.parse.urlparse(url).query).strip("_")
+                if q_slug:
+                    fname = f"{Path(fname).stem}_{q_slug}.html"
             html_path = raw_dir / fname
             html_path.write_bytes(data)
-            raw_count += 1
             txt_path = text_dir / Path(fname).with_suffix(".txt")
             txt_path.write_text(
                 f"SOURCE_URL: {url}\n\n" + html_to_text(data.decode("utf-8", errors="replace")),
                 encoding="utf-8",
             )
-            text_count += 1
+            return url, 1, 1, None
+        except Exception as exc:
+            return None, 0, 0, f"{url}: {exc}"
+
+    raw_count = 0
+    text_count = 0
+    fetched_urls: list[str] = []
+    errors: list[str] = []
+
+    indexed_urls = list(enumerate(urls, start=1))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, max(1, len(indexed_urls)))) as pool:
+        for res_url, r_inc, t_inc, err in pool.map(_fetch_one, indexed_urls):
+            if res_url:
+                fetched_urls.append(res_url)
+            raw_count += r_inc
+            text_count += t_inc
+            if err:
+                errors.append(err)
+
+    if raw_count == 0:
+        raise RuntimeError("; ".join(errors) if errors else "no files downloaded")
+    if errors:
+        print(f"  [WARN] {source_id}: {len(errors)}/{len(urls)} URL(s) skipped: {errors[0]}", file=sys.stderr)
 
     digest, _, text_bytes = _hash_directory(text_dir)
     return {
         "fetch_type": fetch_type,
-        "status": "fetched",
+        "status": "fetched" if not errors else "partial",
         "fetched_at": now_iso,
         "raw_files": raw_count,
         "text_files": text_count,
@@ -588,6 +809,74 @@ def refs_status(root: Path, sources: dict[str, dict[str, Any]]) -> list[dict[str
                 "cache_state": cache_state,
                 "text_files": cur_files,
                 "text_kb": round(cur_bytes / 1024.0, 1),
+            }
+        )
+    return rows
+
+
+def probe_download_links(url: str, pattern: str | None = None, timeout: int = 15) -> list[str]:
+    """Fetch a vendor download page and return resolved links matching downloadable artifacts."""
+    data, _ = _download_bytes(url, timeout=timeout)
+    page_html = data.decode("utf-8", errors="replace")
+    default_rx = r"\.(pdf|exe|msi|zip|7z|chm)(?:\?|$)"
+    rx = re.compile(pattern or default_rx, re.IGNORECASE)
+    found: set[str] = set()
+    for href in re.findall(r'href=["\']([^"\']+)["\']', page_html, flags=re.IGNORECASE):
+        full = urllib.parse.urljoin(url, href.strip())
+        if rx.search(full):
+            found.add(full)
+    return sorted(found)
+
+
+def extract_links_from_raw(root: Path, source_id: str, pattern: str | None = None) -> list[str]:
+    """Extract resolved links from downloaded HTML files under raw/<source_id>/."""
+    raw_dir = root / "raw" / source_id
+    if not raw_dir.exists():
+        return []
+    rx = re.compile(pattern, re.IGNORECASE) if pattern else None
+    found: set[str] = set()
+    for path in sorted(raw_dir.rglob("*.html")):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for href in re.findall(r'href=["\']([^"\']+)["\']', text, flags=re.IGNORECASE):
+            href = href.strip()
+            if not href or href.startswith("#") or href.startswith("javascript:") or href.startswith("mailto:"):
+                continue
+            if rx and not rx.search(href):
+                continue
+            found.add(href)
+    return sorted(found)
+
+
+def refs_coverage(
+    root: Path,
+    domains: list[dict[str, Any]],
+    sources: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    status_by_id = {r["id"]: r for r in refs_status(root, sources)}
+    rows: list[dict[str, Any]] = []
+    for dom in domains:
+        d_id = dom["id"]
+        linked = [sid for sid, meta in sorted(sources.items()) if d_id in meta.get("domains", [])]
+        cached = [
+            sid for sid in linked if status_by_id[sid]["cache_state"] in ("cached", "local-present")
+        ]
+        total_kb = round(sum(status_by_id[sid]["text_kb"] for sid in cached), 1)
+        total_files = sum(status_by_id[sid]["text_files"] for sid in cached)
+        if not cached:
+            health = "EMPTY"
+        elif total_kb < 15.0:
+            health = "THIN"
+        else:
+            health = "OK"
+        rows.append(
+            {
+                "domain": d_id,
+                "linked_sources": len(linked),
+                "cached_sources": len(cached),
+                "text_files": total_files,
+                "text_kb": total_kb,
+                "health": health,
+                "cached_ids": cached,
             }
         )
     return rows

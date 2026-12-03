@@ -278,6 +278,39 @@ class RefsManagerTests(unittest.TestCase):
             errors = kb.check_kb(root, require_fresh_build=False)
             self.assertTrue(any("citation references unknown source 'nonexistent_src'" in e for e in errors))
 
+    def test_refs_coverage_and_zip_extraction(self) -> None:
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            local_dir = root / "raw" / "local" / "sample_ecu"
+            local_dir.mkdir(parents=True)
+            zpath = local_dir / "help_bundle.zip"
+            with zipfile.ZipFile(zpath, "w") as zf:
+                zf.writestr(
+                    "docs/knock.html",
+                    "<html><body><h1>Knock Windowing</h1><p>" + ("Bandpass filter calibration details. " * 4) + "</p></body></html>",
+                )
+            sources = {
+                "sample_ecu": {
+                    "access": "open-pdf",
+                    "fetch_type": "manual-local",
+                    "domains": ["05-ignition-knock"],
+                    "url": "https://example.com/",
+                }
+            }
+            entry = refs.fetch_source(root, "sample_ecu", sources["sample_ecu"])
+            self.assertEqual(entry["status"], "local-present")
+            self.assertEqual(entry["text_files"], 1)
+            refs.save_lockfile(root, {"sample_ecu": entry})
+
+            domains = [{"id": "05-ignition-knock", "title": "Knock", "profiles": ["si"], "summary": "Knock"}]
+            cov = refs.refs_coverage(root, domains, sources)
+            self.assertEqual(cov[0]["cached_sources"], 1)
+            self.assertEqual(cov[0]["text_files"], 1)
+            hits = refs.search_raw_texts(root, "bandpass filter")
+            self.assertEqual(len(hits), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

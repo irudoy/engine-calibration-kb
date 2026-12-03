@@ -1483,7 +1483,12 @@ def cmd_refs(args: argparse.Namespace, root: Path) -> int:
             meta = sources[sid]
             try:
                 entry = refs_mod.fetch_source(
-                    root, sid, meta, force=args.force, timeout=args.timeout
+                    root,
+                    sid,
+                    meta,
+                    force=args.force,
+                    reextract=args.reextract,
+                    timeout=args.timeout,
                 )
                 lock[sid] = entry
                 ok_count += 1
@@ -1520,6 +1525,35 @@ def cmd_refs(args: argparse.Namespace, root: Path) -> int:
             return 0
         for h in hits:
             print(f"- [{h['source_id']}] {h['file']}:{h['line']}: {h['snippet']}")
+        return 0
+
+    if action == "coverage":
+        domains = load_domains(root)
+        rows = refs_mod.refs_coverage(root, domains, sources)
+        print(f"{'DOMAIN':26s} {'HEALTH':6s} {'CACHED':8s} {'FILES':6s} {'TEXT KB':9s} SOURCES")
+        print("-" * 100)
+        for r in rows:
+            ratio = f"{r['cached_sources']}/{r['linked_sources']}"
+            srcs = ", ".join(r["cached_ids"][:6])
+            if len(r["cached_ids"]) > 6:
+                srcs += f" (+{len(r['cached_ids']) - 6})"
+            print(
+                f"{r['domain']:26s} {r['health']:6s} {ratio:8s} {r['text_files']:6d} {r['text_kb']:9.1f} {srcs}"
+            )
+        return 0
+
+    if action == "links":
+        links = refs_mod.extract_links_from_raw(root, args.id, pattern=args.pattern)
+        for link in links[: args.limit]:
+            print(link)
+        print(f"({len(links)} matching link(s) total)")
+        return 0
+
+    if action == "probe":
+        links = refs_mod.probe_download_links(args.url, pattern=args.pattern, timeout=args.timeout)
+        for link in links[: args.limit]:
+            print(link)
+        print(f"({len(links)} downloadable link(s) found on {args.url})")
         return 0
 
     return 1
@@ -1598,6 +1632,7 @@ def build_parser() -> argparse.ArgumentParser:
     r_fetch.add_argument("--id", default=None, help="Fetch only one source id")
     r_fetch.add_argument("--domain", default=None, help="Fetch sources covering a specific domain")
     r_fetch.add_argument("--force", action="store_true", help="Re-download even if cached")
+    r_fetch.add_argument("--reextract", action="store_true", help="Re-unpack existing installer in raw/ without re-downloading")
     r_fetch.add_argument("--timeout", type=int, default=30)
     r_fetch.add_argument("--strict", action="store_true", help="Exit non-zero if any source fails")
     r_fetch.set_defaults(func=cmd_refs)
@@ -1613,6 +1648,22 @@ def build_parser() -> argparse.ArgumentParser:
     r_search.add_argument("--id", default=None, help="Limit search to one source id")
     r_search.add_argument("--limit", type=int, default=15)
     r_search.set_defaults(func=cmd_refs)
+
+    r_cov = refs_sub.add_parser("coverage", help="Report local reference text coverage per domain")
+    r_cov.set_defaults(func=cmd_refs)
+
+    r_links = refs_sub.add_parser("links", help="Extract href links from downloaded raw/<id>/*.html")
+    r_links.add_argument("id", help="Source id")
+    r_links.add_argument("--pattern", default=None, help="Optional regex filter")
+    r_links.add_argument("--limit", type=int, default=60)
+    r_links.set_defaults(func=cmd_refs)
+
+    r_probe = refs_sub.add_parser("probe", help="Discover direct PDF/EXE/MSI/ZIP/CHM links on a vendor page")
+    r_probe.add_argument("url", help="Vendor downloads page URL")
+    r_probe.add_argument("--pattern", default=None, help="Optional regex filter")
+    r_probe.add_argument("--timeout", type=int, default=15)
+    r_probe.add_argument("--limit", type=int, default=50)
+    r_probe.set_defaults(func=cmd_refs)
 
     sp = sub.add_parser("check", help="Validate schema, links, DAG acyclicity, budgets, and build freshness")
     sp.add_argument("--skip-build-check", action="store_true")

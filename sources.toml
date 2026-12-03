@@ -8,28 +8,46 @@
 #   reference-book - standard published engineering textbook cited for theory/formulas
 #
 # fetch_type values (used by `python3 tools/kb.py refs fetch`):
-#   git          - shallow git clone into raw/<id>/ + markdown/text extraction
-#   pdf          - download PDF(s) from fetch_urls + pdftotext extraction
-#   html         - download HTML page(s) from fetch_urls + plain-text extraction
-#   manual-local - not auto-downloaded (books or portal-gated manuals); optional local files in raw/local/<id>/
+#   git               - sparse text-only shallow git clone into raw/<id>/
+#   pdf               - download PDF(s) from fetch_urls + pdftotext extraction
+#   html              - download HTML page(s) from fetch_urls + plain-text extraction
+#   html-pdf-index    - download resource pages, follow PDF link on each, extract text
+#   installer-extract - download vendor installer/archive (.exe/.msi/.zip/.chm) and extract embedded docs
+#   manual-local      - not auto-downloaded (books or JS/403-gated portals); drop PDF/EXE/CHM into raw/local/<id>/
 
 # ---------------------------------------------------------------------------
 # 1. Engine Physics, Thermodynamics & Control Theory
 # ---------------------------------------------------------------------------
 
 [sources.mit_261_ocw]
-title = "MIT OpenCourseWare 2.61: Internal Combustion Engines (Prof. J. B. Heywood, W. K. Cheng)"
+title = "MIT OpenCourseWare 2.61: Internal Combustion Engines - All 19 Lecture PDFs (Heywood & Cheng)"
 url = "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/pages/lecture-notes/"
-access = "open-web"
-fetch_type = "html"
+access = "open-pdf"
+fetch_type = "html-pdf-index"
 fetch_urls = [
-  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/pages/syllabus/",
-  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/pages/lecture-notes/",
-  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/pages/readings/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec1/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec2/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec3/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec4/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec6/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec7/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec8/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec9/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec10/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec11-12/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec13/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec15/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec16/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec17/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec18/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec19/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec20/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec21/",
+  "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/resources/mit2_61s17_lec22/",
 ]
-domains = ["01-physics-combustion", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "10-diesel-ci"]
+domains = ["01-physics-combustion", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "08-forced-induction", "10-diesel-ci", "15-methodology-safety"]
 verified_date = "2026-12-03"
-notes = "Open MIT OCW course structure and lecture notes index covering cycles, thermochemistry, SI/CI combustion, knock, gas exchange, and emissions."
+notes = "All 19 official MIT 2.61 PDF lecture notes covering thermodynamics, ideal/real cycles, thermochemistry, gas exchange, SI combustion, knock, CI diesel combustion, friction, heat transfer, and emissions."
 
 [sources.heywood_ice_fundamentals]
 title = "Internal Combustion Engine Fundamentals (2nd ed.) - John B. Heywood"
@@ -104,28 +122,115 @@ verified_date = "2026-12-03"
 notes = "Classic Russian-language textbook detailing airflow calculation, wall-wetting fuel film dynamics, spark/knock algorithms, idle control, and closed-loop lambda."
 
 # ---------------------------------------------------------------------------
-# 2. Standalone & Open-Source EFI Documentation
+# 2. Aftermarket Racing & Open-Source Standalone ECUs
 # ---------------------------------------------------------------------------
 
-[sources.ms3_tunerstudio_ref]
-title = "Megasquirt-3 / MSExtra TunerStudio Reference Manual (1.5.x)"
-url = "https://www.msextra.com/doc/pdf/Megasquirt3_TunerStudio_MS_Lite_Reference-1.5.pdf"
+[sources.link_pclink_help]
+title = "Link ECU G4X / G5 PCLink 7.8.2 Embedded Help (Extracted from Official Installer)"
+url = "https://linkecu.com/software-support/pc-link-downloads/"
 access = "open-pdf"
-fetch_type = "pdf"
-fetch_urls = ["https://www.msextra.com/doc/pdf/Megasquirt3_TunerStudio_MS_Lite_Reference-1.5.pdf"]
-domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "09-closed-loop-diag", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures"]
+fetch_type = "installer-extract"
+fetch_urls = ["https://downloads.linkecu.com/software/pclink/7.8.2/PCLink-EN-7.8.2.exe"]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "09-closed-loop-diag", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
 verified_date = "2026-12-03"
-notes = "Exhaustive open reference manual covering triggers, dead-time/SPW, SD/MAF/Alpha-N/ITB, EAE wall-wetting, knock windowing, VVT PID, boost PID, flex fuel, launch, and traction."
+notes = "Official Link PCLink Windows installer unpacked locally to extract the complete CHM/HTML calibration help manual (modeled fuel, charge temp approximation, knock windowing, VVT, E-Throttle, motorsport)."
 
-[sources.ms3_setting_up]
-title = "Megasquirt-3 / MSExtra Setting Up Manual (1.5.x)"
-url = "https://www.msextra.com/doc/pdf/Megasquirt3_Setting_Up-1.5.pdf"
+[sources.ecumaster_manuals]
+title = "ECUMaster EMU PRO, EMU Black, GDI Driver, Lambda & EGT Official PDF Manuals"
+url = "https://www.ecumaster.com/user-manuals/"
 access = "open-pdf"
 fetch_type = "pdf"
-fetch_urls = ["https://www.msextra.com/doc/pdf/Megasquirt3_Setting_Up-1.5.pdf"]
-domains = ["02-sensors-actuators", "04-fueling-si", "05-ignition-knock", "15-methodology-safety"]
+fetch_urls = [
+  "https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_Software_Guide.pdf",
+  "https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_Manual.pdf",
+  "https://www.ecumaster.com/files/EMU_BLACK/EMU_BLACK_manual.pdf",
+  "https://www.ecumaster.com/files/devices/GDIDriver/GDIDriverManual.pdf",
+  "https://www.ecumaster.com/files/devices/lambda/lambdaManual.pdf",
+  "https://www.ecumaster.com/files/EGT2CAN/EgtToCanManual.pdf",
+]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "09-closed-loop-diag", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
 verified_date = "2026-12-03"
-notes = "Step-by-step setup, sensor calibration, base timing verification, first start, and steady-state/transient tuning workflow."
+notes = "Official ECUMaster racing ECU manuals covering VE/airflow, GDI peak-and-hold drivers, DBW, knock filtering, boost control, flex-fuel, ALS, launch, traction, and wideband/EGT conditioning."
+
+[sources.fueltech_manuals]
+title = "FuelTech FT700, FT450/FT550/FT600, BoostController2 & Alcohol-O2 Official PDF Manuals"
+url = "https://www.fueltech.net/pages/manuals"
+access = "open-pdf"
+fetch_type = "pdf"
+fetch_urls = [
+  "https://files.fueltech.net/manual/Ingles/Complete_Manual_FT700.pdf",
+  "https://files.fueltech.net/manual/Ingles/FT450_FT550_FT550LITE_FT600.pdf",
+  "https://files.fueltech.net/manual/Ingles/BoostController2.pdf",
+  "https://files.fueltech.net/manual/Ingles/Alcohol-O2.pdf",
+]
+domains = ["02-sensors-actuators", "04-fueling-si", "05-ignition-knock", "07-torque-dbw-idle", "08-forced-induction", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "Official FuelTech motorsport ECU manuals covering staged injection, methanol/ethanol O2 tuning, CO2/wastegate boost control, drag/circuit launch, traction, and safety alerts."
+
+[sources.maxxecu_webhelp]
+title = "MaxxECU MTune Online WebHelp (Subsystem Calibration Pages)"
+url = "https://www.maxxecu.com/webhelp/"
+access = "open-web"
+fetch_type = "html"
+fetch_urls = [
+  "https://www.maxxecu.com/webhelp/",
+  "https://www.maxxecu.com/webhelp/settings-inputs-triggers.html",
+  "https://www.maxxecu.com/webhelp/settings-inputs-ethanol_sensor.html",
+  "https://www.maxxecu.com/webhelp/settings-fuel-fuel_inj_general.html",
+  "https://www.maxxecu.com/webhelp/settings-fuel-fuel_start_warmup_ase.html",
+  "https://www.maxxecu.com/webhelp/settings-fuel-fuel_acc_enrich.html",
+  "https://www.maxxecu.com/webhelp/settings-fuel-lambda_control.html",
+  "https://www.maxxecu.com/webhelp/settings-fuel-adaptation.html",
+  "https://www.maxxecu.com/webhelp/settings-fuel-overrun_fuel_cut.html",
+  "https://www.maxxecu.com/webhelp/settings-fuel-egt_correction.html",
+  "https://www.maxxecu.com/webhelp/settings-fuel-cylinder_adjustment.html",
+  "https://www.maxxecu.com/webhelp/settings-ignition-ignition_settings.html",
+  "https://www.maxxecu.com/webhelp/settings-ignition-knock_sensing.html",
+  "https://www.maxxecu.com/webhelp/settings-ignition-knock_control.html",
+  "https://www.maxxecu.com/webhelp/settings-ignition-idle_control.html",
+  "https://www.maxxecu.com/webhelp/settings-idle_control-settings.html",
+  "https://www.maxxecu.com/webhelp/settings-ethrottle-throttle_control.html",
+  "https://www.maxxecu.com/webhelp/settings-vvt-control_intake_or_exhaust_cam.html",
+  "https://www.maxxecu.com/webhelp/advanced-boost_control_closed_loop.html",
+  "https://www.maxxecu.com/webhelp/settings-limits-rev_limit.html",
+  "https://www.maxxecu.com/webhelp/settings-motorsport-anti_lag.html",
+  "https://www.maxxecu.com/webhelp/settings-motorsport-launch_control.html",
+  "https://www.maxxecu.com/webhelp/settings-motorsport-rolling_launch_control.html",
+  "https://www.maxxecu.com/webhelp/settings-motorsport-shiftcut.html",
+  "https://www.maxxecu.com/webhelp/settings-wheel_transmission_speed-traction_control_setup.html",
+  "https://www.maxxecu.com/webhelp/output_functions-water_methanol_injection.html",
+]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "09-closed-loop-diag", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "26 core subsystem pages from MaxxECU MTune WebHelp covering triggers, fueling, transient enrichment, closed-loop lambda, knock, VVT, DBW, idle, boost PID, flex-fuel, WMI, ALS, launch, rolling launch, shiftcut, and traction."
+
+[sources.speeduino_wiki]
+title = "Speeduino Official Documentation Wiki (wiki.speeduino.com)"
+url = "https://wiki.speeduino.com/en/home"
+access = "open-web"
+fetch_type = "html"
+fetch_urls = [
+  "https://wiki.speeduino.com/en/home",
+  "https://wiki.speeduino.com/en/configuration/Engine_Constants",
+  "https://wiki.speeduino.com/en/configuration/Trigger_Setup",
+  "https://wiki.speeduino.com/en/configuration/Injector_Characteristics",
+  "https://wiki.speeduino.com/en/configuration/VVT",
+  "https://wiki.speeduino.com/en/configuration/Boost_Control",
+  "https://wiki.speeduino.com/en/configuration/Flex_Fuel",
+]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "08-forced-induction", "09-closed-loop-diag", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "Official Speeduino Wiki.js documentation covering trigger decoders, SD/Alpha-N/ITB fuel models, injector characteristics, dwell, idle, VVT, boost, flex-fuel, and launch."
+
+[sources.rusefi_docs]
+title = "rusEFI Open-Source Documentation Repository"
+url = "https://github.com/rusefi/rusefi_documentation"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/rusefi/rusefi_documentation.git"]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "12-alt-fuels", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Complete Markdown documentation for open-source STM32 ECU covering sensors, ETB/DBW PID, GDI/PFI staging, VVT, triggers, and tuning."
 
 [sources.megamanual]
 title = "MegaManual - Megasquirt EFI Theory and Tuning Guide"
@@ -140,82 +245,118 @@ domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignit
 verified_date = "2026-12-03"
 notes = "Foundational open HTML manual with explicit pulse-width equations, ideal gas density calculations, and sensor transfer math."
 
-[sources.maxxecu_webhelp]
-title = "MaxxECU Documentation & MTune Online WebHelp"
-url = "https://www.maxxecu.com/webhelp/"
+[sources.injector_dynamics_library]
+title = "Injector Dynamics Technical Library (Paul Yaw, Greg Banish, Dave Steck)"
+url = "https://injectordynamics.com/the-library/"
 access = "open-web"
 fetch_type = "html"
 fetch_urls = [
-  "https://www.maxxecu.com/webhelp/",
+  "https://injectordynamics.com/articles/are-all-fuel-injectors-created-equal/",
+  "https://injectordynamics.com/articles/does-dynamic-matching-really-matter/",
+  "https://injectordynamics.com/articles/drillbits-and-dipshits/",
+  "https://injectordynamics.com/articles/e85/",
+  "https://injectordynamics.com/articles/ford-injector-characterization/",
+  "https://injectordynamics.com/articles/fuel-pressure-explained/",
+  "https://injectordynamics.com/articles/gm-gen-iv-calibration-scaling/",
+  "https://injectordynamics.com/articles/gm-injector-characterization/",
+  "https://injectordynamics.com/articles/low-pulse-tech/",
+  "https://injectordynamics.com/articles/tune-your-mustang-using-hp-tuners/",
+  "https://injectordynamics.com/articles/whos-getting-drilled/",
+  "https://injectordynamics.com/articles/x-tau-transient-fueling-compensation/",
 ]
+domains = ["02-sensors-actuators", "04-fueling-si", "12-alt-fuels", "14-ecu-architectures", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "12 engineering articles on differential fuel pressure, dead-time/voltage offset, nonlinear low-pulsewidth slopes, X-tau wall-wetting, E85 alcohol properties, and GM/Ford OEM injector characterization."
+
+[sources.ms3_tunerstudio_ref]
+title = "Megasquirt-3 / MSExtra TunerStudio Reference Manual (1.5.x)"
+url = "https://www.msextra.com/doc/pdf/Megasquirt3_TunerStudio_MS_Lite_Reference-1.5.pdf"
+access = "open-pdf"
+fetch_type = "pdf"
+fetch_urls = ["https://www.msextra.com/doc/pdf/Megasquirt3_TunerStudio_MS_Lite_Reference-1.5.pdf"]
 domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "09-closed-loop-diag", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures"]
 verified_date = "2026-12-03"
-notes = "Modern structured HTML manual covering E-Throttle, VE/charge-temp modeling, VVT, knock, flex fuel, ALS, launch, traction, and engine protection."
+notes = "Exhaustive open reference manual (msextra.com may time out from some networks; can also be placed in raw/ms3_tunerstudio_ref/)."
 
-[sources.speeduino_wiki]
-title = "Speeduino Official Documentation Wiki"
-url = "https://wiki.speeduino.com/en/home"
-access = "open-web"
-fetch_type = "html"
-fetch_urls = [
-  "https://wiki.speeduino.com/en/home",
-  "https://wiki.speeduino.com/en/configuration/Engine_Constants",
-  "https://wiki.speeduino.com/en/configuration/VVT",
-]
-domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "14-ecu-architectures"]
+[sources.ms3_setting_up]
+title = "Megasquirt-3 / MSExtra Setting Up Manual (1.5.x)"
+url = "https://www.msextra.com/doc/pdf/Megasquirt3_Setting_Up-1.5.pdf"
+access = "open-pdf"
+fetch_type = "pdf"
+fetch_urls = ["https://www.msextra.com/doc/pdf/Megasquirt3_Setting_Up-1.5.pdf"]
+domains = ["02-sensors-actuators", "04-fueling-si", "05-ignition-knock", "15-methodology-safety"]
 verified_date = "2026-12-03"
-notes = "Open-source ECU documentation covering trigger decoders, SD/Alpha-N fuel equations, dwell, acceleration enrichment, and VVT control."
-
-[sources.rusefi_docs]
-title = "rusEFI Open-Source Documentation Repository"
-url = "https://github.com/rusefi/rusefi_documentation"
-access = "open-repo"
-fetch_type = "git"
-fetch_urls = ["https://github.com/rusefi/rusefi_documentation.git"]
-domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "07-torque-dbw-idle", "14-ecu-architectures"]
-verified_date = "2026-12-03"
-notes = "Markdown documentation for open-source STM32 ECU covering sensor linearization, ETB/DBW PID, GDI/PFI staging, and trigger synchronization."
+notes = "Step-by-step setup, sensor calibration, base timing verification, first start, and steady-state/transient tuning workflow."
 
 [sources.motec_manuals]
-title = "MoTeC M1 & Hundred-Series (M400/M600/M800) Technical Manuals"
+title = "MoTeC M1 Tune & Hundred-Series (M400/M600/M800) Technical Manuals / Installers"
 url = "https://www.motec.com.au/downloads/"
 access = "open-pdf"
 fetch_type = "manual-local"
 domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
 verified_date = "2026-12-03"
-notes = "Motorsport-grade reference manuals for volumetric efficiency, charge cooling, knock control, torque reduction, ALS, and launch strategies (download manually into raw/local/motec_manuals/)."
+notes = "Portal-gated downloads: drop M1 Tune installer (.exe/.msi) or M800 PDFs into raw/local/motec_manuals/ and run `kb.py refs fetch --id motec_manuals` for automatic extraction."
 
-[sources.ecumaster_manuals]
-title = "ECUMaster EMU Classic / EMU Black / EMU PRO User Manuals"
-url = "https://www.ecumaster.com/products/emu-black/"
+[sources.haltech_manuals]
+title = "Haltech NSP / ESP Software Help & Nexus/Elite Manuals"
+url = "https://www.haltech.com/downloads/"
 access = "open-pdf"
-fetch_type = "manual-local"
-domains = ["02-sensors-actuators", "04-fueling-si", "05-ignition-knock", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
-verified_date = "2026-12-03"
-notes = "Detailed PDF manuals for standalone VE tuning, DBW setup, knock filtering, boost control, and motorsport strategies (download manually into raw/local/ecumaster_manuals/)."
-
-[sources.link_pclink_help]
-title = "Link ECU G4X / G5 PCLink Integrated Help Documentation"
-url = "https://linkecu.com/downloads/"
-access = "open-web"
 fetch_type = "manual-local"
 domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures"]
 verified_date = "2026-12-03"
-notes = "Embedded CHM/HTML help shipped inside free PCLink installer covering modeled fuel equation, charge temperature approximation, knock windowing, VVT, and motorsport features."
+notes = "JS-portal download: drop Haltech NSP/ESP installer (.exe/.msi) or PDF manuals into raw/local/haltech_manuals/ and run `kb.py refs fetch --id haltech_manuals`."
 
-[sources.injector_dynamics_library]
-title = "Injector Dynamics Technical Library"
-url = "https://injectordynamics.com/the-library/"
+[sources.emtron_manuals]
+title = "Emtron Emtune Help & KV/SL Series Technical Manuals"
+url = "https://help.emtronaustralia.com.au/emtune/"
+access = "open-web"
+fetch_type = "manual-local"
+domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Drop Emtune installer (.exe) or KV/SL PDF manuals into raw/local/emtron_manuals/ and run `kb.py refs fetch --id emtron_manuals`."
+
+[sources.syvecs_manuals]
+title = "Syvecs / Life Racing SCal & S6/S8/S12 Technical Manuals"
+url = "https://www.syvecs.com/downloads/"
+access = "open-pdf"
+fetch_type = "manual-local"
+domains = ["03-airflow-load", "05-ignition-knock", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Cloudflare-protected portal: drop SCal installer/PDF manuals into raw/local/syvecs_manuals/ and run `kb.py refs fetch --id syvecs_manuals`."
+
+[sources.vems_als_docs]
+title = "VEMS & Standalone Motorsport Technical Documentation (Anti-Lag, Launch, Flat-Shift)"
+url = "https://www.vems.hu/vt/help/v3/v3_anti_lag_system.html"
 access = "open-web"
 fetch_type = "html"
-fetch_urls = ["https://injectordynamics.com/the-library/"]
-domains = ["02-sensors-actuators", "04-fueling-si", "15-methodology-safety"]
+fetch_urls = ["https://www.vems.hu/vt/help/v3/v3_anti_lag_system.html"]
+domains = ["13-motorsport-features", "08-forced-induction"]
 verified_date = "2026-12-03"
-notes = "Engineering articles on differential fuel pressure, dead-time/voltage offset, nonlinear low-pulsewidth behavior, and dynamic flow characterization."
+notes = "Open technical documentation of ALS state machines (air bypass/JOT, extreme spark retard, enrichment, cyclic cut) and EGT/timeout component protection."
 
 # ---------------------------------------------------------------------------
 # 3. OEM Gasoline ECU Reverse-Engineering & Platform Documentation
 # ---------------------------------------------------------------------------
+
+[sources.mxt_me7_med17_docs]
+title = "MxT Bosch ME7 & MED17 Calibration Guide and Algorithms (Git Repository)"
+url = "https://github.com/TracqiTechnology/MxT"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/TracqiTechnology/MxT.git"]
+domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "07-torque-dbw-idle", "08-forced-induction", "09-closed-loop-diag", "14-ecu-architectures", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "Open Markdown calibration guide for Bosch Motronic ME7/MED17 torque-request architectures, fueling, MAF scaling, load request, ignition advance, and boost control."
+
+[sources.me7_tuner_helper]
+title = "20VT-Tuner-Helper: Bosch ME7/ME7.5 Map Models (KFMIRL, KFMIOP, KFZWOP, LDRXN, LAMFA, KFLBTS)"
+url = "https://github.com/bonacci31/20VT-Tuner-Helper"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/bonacci31/20VT-Tuner-Helper.git"]
+domains = ["04-fueling-si", "05-ignition-knock", "07-torque-dbw-idle", "08-forced-induction", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Open ME7/ME7.5 torque-structure and enrichment documentation and formulas."
 
 [sources.s4wiki_me7]
 title = "S4Wiki: Bosch Motronic ME7 Tuning Guide"
@@ -237,17 +378,19 @@ verified_date = "2026-12-03"
 notes = "OEM block-diagram functional specification for Motronic torque structure, airmass filling, wall-wetting, knock, catalyst/EGT modeling, and monitoring."
 
 [sources.ms4x_wiki]
-title = "MS4X Wiki & Open Documentation (Siemens MS41/MS42/MS43/MS45)"
+title = "MS4X Wiki & Open Documentation (Siemens MS41, MS42, MS43, MS45)"
 url = "https://www.ms4x.net/index.php?title=Main_Page"
 access = "open-web"
 fetch_type = "html"
 fetch_urls = [
-  "https://www.ms4x.net/index.php?title=Main_Page",
+  "https://www.ms4x.net/index.php?title=Siemens_MS41",
+  "https://www.ms4x.net/index.php?title=Siemens_MS42",
   "https://www.ms4x.net/index.php?title=Siemens_MS43",
+  "https://www.ms4x.net/index.php?title=Siemens_MS45",
 ]
-domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "14-ecu-architectures"]
+domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "09-closed-loop-diag", "14-ecu-architectures"]
 verified_date = "2026-12-03"
-notes = "Open documentation of Siemens/Continental BMW DMEs covering MAF/load, VANOS cam phasing, torque models, and custom motorsport extensions."
+notes = "Open documentation of Siemens/Continental BMW DMEs (MS41-MS45) covering MAF/load, VANOS cam phasing, torque models, knock, and custom motorsport extensions."
 
 [sources.trionic_t7_doc]
 title = "Analyzing Trionic 7 with T7Suite & TuningSuites Documentation (Saab Trionic T5/T7/T8)"
@@ -260,14 +403,68 @@ verified_date = "2026-12-03"
 notes = "Open repository and documentation for OEM airmass/torque-based turbo management, BioPower flex-fuel adaptation, and spark-plug ionization knock sensing."
 
 [sources.romraider_docs]
-title = "RomRaider Open-Source Tuning & Logging Documentation (Subaru / Nissan / BMW)"
-url = "https://www.romraider.com/"
-access = "open-web"
-fetch_type = "html"
-fetch_urls = ["https://www.romraider.com/"]
+title = "RomRaider Open-Source Tuning & Logging Wiki (Subaru / Nissan / BMW)"
+url = "https://github.com/RomRaider/RomRaider/wiki"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/RomRaider/RomRaider.wiki.git"]
 domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "09-closed-loop-diag", "14-ecu-architectures", "15-methodology-safety"]
 verified_date = "2026-12-03"
-notes = "Community documentation for Denso and Hitachi OEM ECUs covering MAF scaling, Open/Closed Loop fueling, IAM/DAM/FLKC knock logic, and AVCS/VVT."
+notes = "Official RomRaider GitHub wiki for Denso and Hitachi OEM ECUs covering MAF scaling, Open/Closed Loop fueling, IAM/DAM/FLKC knock logic, and AVCS/VVT."
+
+[sources.merpmod_subaru]
+title = "MerpMod: Subaru OEM ECU Speed Density, Flex-Fuel, Launch & Map Switching"
+url = "https://github.com/Merp/MerpMod"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/Merp/MerpMod.git"]
+domains = ["03-airflow-load", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Open-source OEM Subaru ECU patch repository documenting Speed Density blending, flex-fuel interpolation, launch control, flat-foot shift, and map switching."
+
+[sources.uprev_manuals]
+title = "UpRev Official Nissan/Infiniti Tuning Guide, User Guide & Knock/Reset Documentation (PDF)"
+url = "https://uprev.com/support/"
+access = "open-pdf"
+fetch_type = "pdf"
+fetch_urls = [
+  "https://uprev.com/wp-content/uploads/2023/05/UpRev-Nissan-Tuning-Guide-Rev2.pdf",
+  "https://uprev.com/wp-content/uploads/2023/05/UpRev-User-Guide-Rev2.pdf",
+  "https://uprev.com/wp-content/uploads/2023/05/Knock-Listen-Device.pdf",
+  "https://uprev.com/wp-content/uploads/2023/05/Resets-for-Nissan-Infiniti-Functions.pdf",
+]
+domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "09-closed-loop-diag", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "Official UpRev PDF manuals for Hitachi/Nissan OEM ECUs covering MAF scaling, K-multiplier, target AFR, base/high-detonation timing, VTC/cam phasing, idle air volume learning, and ARC motorsport features."
+
+[sources.ecutek_manuals]
+title = "EcuTek ProECU & RaceROM Platform Tuning Manuals (PDF Archive)"
+url = "https://ecutek.zendesk.com/hc/en-us/sections/360001037312-ProECU-PDF-manual-archive"
+access = "open-pdf"
+fetch_type = "manual-local"
+domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "Cloudflare-protected Zendesk portal: download ProECU / RaceROM PDFs (Nissan 370Z/GTR/VR30, Subaru DIT/BRZ, BMW B58/S58, Mazda, Ford) into raw/local/ecutek_manuals/ and run `kb.py refs fetch --id ecutek_manuals`."
+
+[sources.pcmhammer_gm_docs]
+title = "PCM Hammer & UniversalPatcher GM PCM Documentation (Git Repositories)"
+url = "https://github.com/PcmHammer/PcmHammer.github.io"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/PcmHammer/PcmHammer.github.io.git"]
+domains = ["03-airflow-load", "07-torque-dbw-idle", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Open documentation on GM PCM architectures, memory layouts, OS flashing, and calibration tooling."
+
+[sources.universal_patcher_docs]
+title = "UniversalPatcher Open Calibration & VVE Tooling Documentation"
+url = "https://github.com/joukoy/UniversalPatcher"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/joukoy/UniversalPatcher.git"]
+domains = ["03-airflow-load", "07-torque-dbw-idle", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Open-source GM/multi-OEM calibration editor documentation including Virtual VE, segment management, and logging."
 
 [sources.cobb_accesstuner_docs]
 title = "COBB AccessTUNER Technical Support & Platform Tuning Guides"
@@ -300,6 +497,53 @@ notes = "Explanation of Ford Mapped Point blending across intake/exhaust cam ang
 # 4. Diesel (CI / CRDI / EDC) Open Documentation
 # ---------------------------------------------------------------------------
 
+[sources.zedsuite_edc_docs]
+title = "ZedSuite: Bosch EDC15 & EDC16 Map Architecture and Tuning Reference (Git Repository)"
+url = "https://github.com/LeZed97/ZedSuite"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/LeZed97/ZedSuite.git"]
+domains = ["10-diesel-ci", "08-forced-induction", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Open-source EDC15/EDC16 map editor repository documenting Driver Wish, Torque Limiters, Smoke Limiters, SOI, Duration, Boost, and N75/VGT maps."
+
+[sources.edc15_eoi_docs]
+title = "EDC15 End-of-Injection (EOI), SOI & Duration Physics Tools (Git Repository)"
+url = "https://github.com/krook1024/edc15-eoi"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/krook1024/edc15-eoi.git"]
+domains = ["10-diesel-ci", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Open diesel calibration reference for calculating EOI from SOI and injection duration across RPM and IQ."
+
+[sources.edc_mapdetection_docs]
+title = "Bosch EDC15/EDC16 Map Structure & Codeblock Reference (Git Repository)"
+url = "https://github.com/krook1024/mapdetection"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/krook1024/mapdetection.git"]
+domains = ["10-diesel-ci", "14-ecu-architectures"]
+verified_date = "2026-12-03"
+notes = "Open reference on Bosch EDC15/EDC16 map identification, axes, and calibration structures."
+
+[sources.diesel_ci_encyclopedia]
+title = "Open Technical Reference: Common Rail, VGT, EGR, DPF & SCR Diesel Subsystems"
+url = "https://en.wikipedia.org/wiki/Common_rail"
+access = "open-web"
+fetch_type = "html"
+fetch_urls = [
+  "https://en.wikipedia.org/wiki/Common_rail",
+  "https://en.wikipedia.org/wiki/Variable-geometry_turbocharger",
+  "https://en.wikipedia.org/wiki/Exhaust_gas_recirculation",
+  "https://en.wikipedia.org/wiki/Diesel_particulate_filter",
+  "https://en.wikipedia.org/wiki/Selective_catalytic_reduction",
+  "https://en.wikipedia.org/wiki/Diesel_engine",
+]
+domains = ["10-diesel-ci", "08-forced-induction", "09-closed-loop-diag"]
+verified_date = "2026-12-03"
+notes = "Open technical overview of CRDI multi-stage injection, VGT/VNT aerodynamics, HP/LP EGR NOx-soot trade-off, DPF regeneration, and SCR/DEF aftertreatment."
+
 [sources.edc17_physics_guide]
 title = "Bosch EDC15/EDC16/EDC17 Diesel Calibration Physics & Map Architecture Guides"
 url = "https://en.wikipedia.org/wiki/Common_rail"
@@ -307,11 +551,48 @@ access = "open-web"
 fetch_type = "manual-local"
 domains = ["10-diesel-ci", "08-forced-induction", "14-ecu-architectures"]
 verified_date = "2026-12-03"
-notes = "Technical reference for EDC quantity-based (EDC15) and torque-based (EDC16/17) chains: Driver Wish, Torque/Smoke limiters, Nm-to-IQ, Duration, SOI, Rail Pressure, VGT, and EGR."
+notes = "Optional local slot for community EDC15/16/17 PDF guides under raw/local/edc17_physics_guide/."
 
 # ---------------------------------------------------------------------------
-# 5. Hybrid Powertrains (HEV / PHEV) Open Academic Sources
+# 5. Hybrid Powertrains (HEV / PHEV) Open Sources
 # ---------------------------------------------------------------------------
+
+[sources.nrel_fastsim_docs]
+title = "NREL / NLR FASTSim: Open-Source HEV/PHEV Powertrain Modeling Documentation (Git Repository)"
+url = "https://github.com/NatLabRockies/fastsim"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/NatLabRockies/fastsim.git"]
+domains = ["11-hybrids-hev-phev", "07-torque-dbw-idle", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "Official National Laboratory open-source powertrain simulator docs covering HEV/PHEV charge-depleting/sustaining control, SOC management, engine-on thresholds, and regenerative braking."
+
+[sources.series_hybrid_model_docs]
+title = "Open-Source Series Hybrid Powertrain & Energy Management Model (Git Repository)"
+url = "https://github.com/mwasib01/series-hybrid-powertrain-model"
+access = "open-repo"
+fetch_type = "git"
+fetch_urls = ["https://github.com/mwasib01/series-hybrid-powertrain-model.git"]
+domains = ["11-hybrids-hev-phev"]
+verified_date = "2026-12-03"
+notes = "Open documentation of series hybrid architecture, ICE/generator coupling, SOC control boundaries, and energy management."
+
+[sources.hev_control_encyclopedia]
+title = "Open Technical Reference: Hybrid Drivetrains, Power-Split (HSD), Atkinson Cycle & Regen Braking"
+url = "https://en.wikipedia.org/wiki/Hybrid_vehicle_drivetrain"
+access = "open-web"
+fetch_type = "html"
+fetch_urls = [
+  "https://en.wikipedia.org/wiki/Hybrid_vehicle_drivetrain",
+  "https://en.wikipedia.org/wiki/Hybrid_Synergy_Drive",
+  "https://en.wikipedia.org/wiki/Atkinson_cycle",
+  "https://en.wikipedia.org/wiki/Miller_cycle",
+  "https://en.wikipedia.org/wiki/Regenerative_braking",
+  "https://en.wikipedia.org/wiki/Plug-in_hybrid",
+]
+domains = ["11-hybrids-hev-phev", "01-physics-combustion", "06-valvetrain-vvt-vvl"]
+verified_date = "2026-12-03"
+notes = "Structured technical descriptions of P0-P4 and planetary power-split topologies, Atkinson/Miller late-IVC thermodynamics, and regenerative braking blending."
 
 [sources.umich_power_split_hev]
 title = "Modeling and Control of a Power-Split Hybrid Vehicle - Prof. Huei Peng (University of Michigan)"
@@ -335,6 +616,23 @@ notes = "University material on P0-P4 hybrid layouts, transient ICE/e-motor torq
 # 6. Alternative Fuels & Motorsport Strategies
 # ---------------------------------------------------------------------------
 
+[sources.alt_fuels_encyclopedia]
+title = "Open Technical Reference: E85, Flex-Fuel, Methanol, LPG/Autogas, CNG & Water Injection"
+url = "https://en.wikipedia.org/wiki/E85"
+access = "open-web"
+fetch_type = "html"
+fetch_urls = [
+  "https://en.wikipedia.org/wiki/E85",
+  "https://en.wikipedia.org/wiki/Flexible-fuel_vehicle",
+  "https://en.wikipedia.org/wiki/Methanol_fuel",
+  "https://en.wikipedia.org/wiki/Autogas",
+  "https://en.wikipedia.org/wiki/Compressed_natural_gas",
+  "https://en.wikipedia.org/wiki/Water_injection_(engine)",
+]
+domains = ["12-alt-fuels", "01-physics-combustion"]
+verified_date = "2026-12-03"
+notes = "Open technical properties and combustion behavior for ethanol/E85, methanol, LPG, CNG, and water/water-methanol injection."
+
 [sources.doe_e85_handbook]
 title = "U.S. DOE Alternative Fuels Data Center - Ethanol / E85 & Alternative Fuel Technical Properties"
 url = "https://afdc.energy.gov/fuels/ethanol-fuel-basics"
@@ -346,16 +644,4 @@ fetch_urls = [
 ]
 domains = ["12-alt-fuels", "01-physics-combustion"]
 verified_date = "2026-12-03"
-notes = "Reference physical properties for E0-E85, methanol, LPG, and CNG: stoichiometric AFR, lower heating value, octane ratings, and latent heat of vaporization."
-
-[sources.vems_als_docs]
-title = "VEMS & Standalone Motorsport Technical Documentation (Anti-Lag, Launch, Flat-Shift)"
-url = "https://www.vems.hu/vt/help/v3/v3_anti_lag_system.html"
-access = "open-web"
-fetch_type = "html"
-fetch_urls = [
-  "https://www.vems.hu/vt/help/v3/v3_anti_lag_system.html",
-]
-domains = ["13-motorsport-features", "08-forced-induction"]
-verified_date = "2026-12-03"
-notes = "Open technical documentation of ALS state machines (air bypass/JOT, extreme spark retard, enrichment, cyclic cut) and EGT/timeout component protection."
+notes = "Reference physical properties for E0-E85, methanol, LPG, and CNG (afdc.energy.gov may time out from some networks)."
