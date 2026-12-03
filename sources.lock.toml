@@ -13,42 +13,52 @@ urls = ["https://en.wikipedia.org/wiki/E85", "https://en.wikipedia.org/wiki/Flex
 
 [lock.banish_engine_mgmt]
 fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:56:59Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
+status = "local-present"
+fetched_at = "2026-12-03T06:41:32Z"
+raw_files = 1
+text_files = 1
+text_bytes = 132
+sha256 = "5b6fa2be7a12aa8d2f9f986703d4c6f9e1051c3ae4ee43d4dcbf40758c6d9187"
 urls = ["https://www.calibratedsuccess.com/"]
 
 [lock.bosch_diesel_mgmt]
 fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:56:59Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
+status = "local-present"
+fetched_at = "2026-12-03T06:41:21Z"
+raw_files = 1
+text_files = 1
+text_bytes = 1868338
+sha256 = "8ffaee3df77dd5fe69a60af89ffce3837cf408372b3057523f8e4d7b71790501"
+urls = ["https://link.springer.com/"]
+
+[lock.bosch_fundamentals_reif]
+fetch_type = "manual-local"
+status = "local-present"
+fetched_at = "2026-12-03T06:41:23Z"
+raw_files = 1
+text_files = 1
+text_bytes = 1412668
+sha256 = "25df3c6f10c06a7f8d689ca0e69584f528ea431ff867738a65583796c004b341"
 urls = ["https://link.springer.com/"]
 
 [lock.bosch_funktionsrahmen]
 fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:56:59Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
+status = "local-present"
+fetched_at = "2026-12-03T06:41:34Z"
+raw_files = 1
+text_files = 1
+text_bytes = 76777546
+sha256 = "da77d1e103f6e458e677e4c0a297ee88a9a828948127c5e9248a475edbf38aef"
 urls = ["https://s4wiki.com/wiki/Tuning"]
 
 [lock.bosch_gasoline_mgmt]
 fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:56:59Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
+status = "local-present"
+fetched_at = "2026-12-03T06:41:18Z"
+raw_files = 1
+text_files = 1
+text_bytes = 1824705
+sha256 = "d79306f01a768de55c871c80f2010ce5e4f6ad5d34a07efdbe5c8f409c456f7e"
 urls = ["https://link.springer.com/"]
 
 [lock.clemson_mpc_hev]
@@ -70,6 +80,16 @@ text_files = 0
 text_bytes = 0
 sha256 = ""
 urls = ["https://cobbtuning.freshdesk.com"]
+
+[lock.denton_automotive_diagnostics]
+fetch_type = "manual-local"
+status = "local-present"
+fetched_at = "2026-12-03T06:41:58Z"
+raw_files = 1
+text_files = 1
+text_bytes = 220929
+sha256 = "8c24644042b28035f07ca6803340bf9a1e8e01e80699cd6b04ab790434b71a30"
+urls = ["https://www.routledge.com/"]
 
 [lock.diesel_ci_encyclopedia]
 fetch_type = "html"
@@ -123,6 +143,16 @@ sha256 = "11d21bf08495fd979261d65d8a6bb01f2396bde31f35afc9ec54146f65a83df0"
 git_commit = "b24e79cc13d665f02e5379c11f2d95632e6cb3a5"
 urls = ["https://github.com/krook1024/mapdetection.git"]
 
+[lock.emtron_manuals]
+fetch_type = "html"
+status = "fetched"
+fetched_at = "2026-12-03T06:42:54Z"
+raw_files = 5
+text_files = 5
+text_bytes = 154696
+sha256 = "6bb49ba8215e51524e65f0470b277bfcbcc7847165076e057c366666bec9f69b"
+urls = ["https://docs.emtronaustralia.com.au/engine-management/index.html", "https://docs.emtronaustralia.com.au/engine-management/emtune/index.html", "https://docs.emtronaustralia.com.au/engine-management/getting-started/first-time-use/index.html", "https://docs.emtronaustralia.com.au/engine-management/datasheets/kv-hardware-manual/index.html", "https://docs.emtronaustralia.com.au/engine-management/datasheets/index.print.html"]
+
 [lock.ford_hdfx_mapped_points]
 fetch_type = "manual-local"
 status = "manual-local"
@@ -145,12 +175,12 @@ urls = ["https://files.fueltech.net/manual/Ingles/Complete_Manual_FT700.pdf", "h
 
 [lock.giryavets_engine_control]
 fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:57:19Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
+status = "local-present"
+fetched_at = "2026-12-03T06:41:33Z"
+raw_files = 1
+text_files = 1
+text_bytes = 865705
+sha256 = "b64f8f27130e00a38b4ba19285140eec176c126962d11c26782137ccde04b943"
 urls = ["https://chiptuner.ru/"]
 
 [lock.gm_vve_docs]
@@ -165,13 +195,23 @@ urls = ["https://www.hptuners.com/"]
 
 [lock.guzzella_onder_ice]
 fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:57:19Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
+status = "local-present"
+fetched_at = "2026-12-03T06:41:15Z"
+raw_files = 1
+text_files = 1
+text_bytes = 810780
+sha256 = "068204ec729a8ef7066f1911ded7e27363cca8792613eea4b5b25534497d0081"
 urls = ["https://link.springer.com/"]
+
+[lock.haltech_manuals]
+fetch_type = "pdf"
+status = "fetched"
+fetched_at = "2026-12-03T06:42:20Z"
+raw_files = 6
+text_files = 6
+text_bytes = 240941
+sha256 = "53675123e1edb3985e54f99e0eb531711df694830ed77ab25f0fafaab5b17db1"
+urls = ["https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=66d503b952e3b52e72060aed&op=0", "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=64092eadd89d9f2bff009922&op=0", "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=679ab170e3e8bd0498062326&op=0", "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=6719a1cc7e7f8391ca02c5f6&op=0", "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=5d247867ee9bb852470181e2&op=0", "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=5d247758ee9bb84e92310b32&op=0"]
 
 [lock.hev_control_encyclopedia]
 fetch_type = "html"
@@ -185,12 +225,12 @@ urls = ["https://en.wikipedia.org/wiki/Hybrid_vehicle_drivetrain", "https://en.w
 
 [lock.heywood_ice_fundamentals]
 fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:57:19Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
+status = "local-present"
+fetched_at = "2026-12-03T06:41:03Z"
+raw_files = 1
+text_files = 1
+text_bytes = 2527163
+sha256 = "30c50b89da80eaffa1979e4122e72f9ccb234cccb81d36c195b1341bdea0326e"
 urls = ["https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/pages/readings/"]
 
 [lock.injector_dynamics_library]
@@ -205,12 +245,12 @@ urls = ["https://injectordynamics.com/articles/are-all-fuel-injectors-created-eq
 
 [lock.isermann_engine_control]
 fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:57:19Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
+status = "local-present"
+fetched_at = "2026-12-03T06:41:06Z"
+raw_files = 1
+text_files = 1
+text_bytes = 1910399
+sha256 = "08c74e875d20a0484902f169b5c7426e3d6605f8a94fdbf27c3aaa1206d8ff4a"
 urls = ["https://link.springer.com/"]
 
 [lock.kiencke_nielsen_acs]
@@ -286,14 +326,14 @@ sha256 = "6f61dd6cb03bd911cf55a3aa4047677547f6cade4cff13bba8dc4f473017c7da"
 urls = ["https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/68b07c151fd2842460241680498d0968_MIT2_61S17_lec1.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/cf3aaf55ae71710c9bfd3056515b9b67_MIT2_61S17_lec2.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/e9421a34d0cd5c5fc4fc81365975503e_MIT2_61S17_lec3.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/68a85760cbd84316b8a086354841a873_MIT2_61S17_lec4.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/79a4fb328edcbb374b313f305396bd6a_MIT2_61S17_lec6.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/ea6fff400434e4163a91c1579ccf7236_MIT2_61S17_lec7.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/6ec38b3fc5493e328115e0a49a565f35_MIT2_61S17_lec8.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/f8aec73c2e9233c4e8e3674d77428483_MIT2_61S17_lec9.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/35c1c5bbf304c0f41e1de0cec0b0ee85_MIT2_61S17_lec10.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/37be0f6e7601d3239a746095c1a6f91d_MIT2_61S17_lec11-12.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/47e184198c2bec71abb40f964daca45a_MIT2_61S17_lec13.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/583ccfe7bc14d0c18bb75efcf0ab2f05_MIT2_61S17_lec15.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/1f6c5374f82f59c50c7f50a8eb5d6b82_MIT2_61S17_lec16.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/813c73953f742b69ec51b8638a45bdba_MIT2_61S17_lec17.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/df96f507776900c0dde50a4b50f422ce_MIT2_61S17_lec18.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/ad971a51c4a7f2db8a20f9570c870f0d_MIT2_61S17_lec19.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/6b7b9273297b0993ffad47a4f463b641_MIT2_61S17_lec20.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/cafaf13b74b77a6cba6a641d1b1abaca_MIT2_61S17_lec21.pdf", "https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/8e1afe6e7f2e09e5c3b6d7107c021b89_MIT2_61S17_lec22.pdf"]
 
 [lock.motec_manuals]
-fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:57:19Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
-urls = ["https://www.motec.com.au/downloads/"]
+fetch_type = "pdf"
+status = "fetched"
+fetched_at = "2026-12-03T06:41:59Z"
+raw_files = 9
+text_files = 9
+text_bytes = 784914
+sha256 = "a78675a79054b21f40ef3040aa97082f942672e407e94fa5cc6ba77c33575ca0"
+urls = ["https://assets.motec.com.au/strapi/M1_tune_user_manual_45afdf4ce6.pdf", "https://assets.motec.com.au/strapi/Mo_Te_C_M1_Tune_1_5_Beta_User_Guide_v1_5_027048ca36.pdf", "https://assets.motec.com.au/strapi/M1_GPRP_Configuration_Manual_fcfd0c1d18.pdf", "https://assets.motec.com.au/strapi/GPRP_Pro_Setup_and_Tuning_Guide_V1_4_309021de69.pdf", "https://assets.motec.com.au/strapi/M1_Flex_Fuel_User_Guide_249c316b37.pdf", "https://assets.motec.com.au/strapi/M1_Launch_Control_User_Guide_4d1e40932b.pdf", "https://assets.motec.com.au/strapi/M1_Idle_Stepper_Motor_Setup_User_Guide_23609760bc.pdf", "https://assets.motec.com.au/strapi/M400_M600_M800_M880_Manual_A5_70c4bad1b3.pdf", "https://assets.motec.com.au/strapi/M84_Manual_A5_bd59be464c.pdf"]
 
 [lock.ms4x_wiki]
 fetch_type = "html"
@@ -380,6 +420,16 @@ text_files = 7
 text_bytes = 23357
 sha256 = "4b3e59f57499f11363b5e2a0077b51b3327a1d3e94e5f51b57f627c227ad5e5c"
 urls = ["https://wiki.speeduino.com/en/home", "https://wiki.speeduino.com/en/configuration/Engine_Constants", "https://wiki.speeduino.com/en/configuration/Trigger_Setup", "https://wiki.speeduino.com/en/configuration/Injector_Characteristics", "https://wiki.speeduino.com/en/configuration/VVT", "https://wiki.speeduino.com/en/configuration/Boost_Control", "https://wiki.speeduino.com/en/configuration/Flex_Fuel"]
+
+[lock.syvecs_manuals]
+fetch_type = "pdf"
+status = "fetched"
+fetched_at = "2026-12-03T06:42:55Z"
+raw_files = 5
+text_files = 5
+text_bytes = 230849
+sha256 = "c6f9ccaf778ca7345000013fe6d01daf6a6f16c070df0144adf9246d533e379a"
+urls = ["https://www.syvecs.com/downloads/Syvecs_Manual_V1.1.pdf", "https://www.syvecs.com/downloads/Syvecs_Parameters.pdf", "https://www.syvecs.com/downloads/S8_Pinouts_and_Wiring_Info.pdf", "https://www.syvecs.com/downloads/S12_Pinouts_and_Wiring_Info.pdf", "https://www.syvecs.com/downloads/GDi4_Pinouts_and_Wiring_Info.pdf"]
 
 [lock.trionic_t7_doc]
 fetch_type = "git"

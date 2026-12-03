@@ -162,6 +162,25 @@ def save_lockfile(root: Path, lock_data: dict[str, dict[str, Any]]) -> Path:
     return path
 
 
+def _detect_extension(data: bytes, fallback: str = "") -> str:
+    head = data[:16]
+    if head.startswith(b"%PDF-"):
+        return ".pdf"
+    if head.startswith(b"MZ"):
+        return ".exe"
+    if head.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
+        return ".msi"
+    if head.startswith(b"PK\x03\x04"):
+        return ".zip"
+    if head.startswith(b"MSCF"):
+        return ".cab"
+    if head.startswith(b"ITSF"):
+        return ".chm"
+    if head.startswith(b"7z\xbc\xaf\x27\x1c"):
+        return ".7z"
+    return fallback
+
+
 def _safe_filename(url: str, fallback_ext: str, idx: int) -> str:
     parsed = urllib.parse.urlparse(url)
     leaf = Path(parsed.path.rstrip("/")).name
@@ -440,6 +459,22 @@ def fetch_source(
             "urls": [str(meta.get("url", ""))],
         }
 
+    # Allow manual local override for any source if the user dropped files into raw/local/<id>/
+    local_override_dir = root / "raw" / "local" / source_id
+    if local_override_dir.exists() and any(p.is_file() for p in local_override_dir.rglob("*")):
+        raw_count, text_count = _extract_local_manual(local_override_dir, text_dir)
+        digest, _, text_bytes = _hash_directory(text_dir)
+        return {
+            "fetch_type": fetch_type,
+            "status": "local-present",
+            "fetched_at": now_iso,
+            "raw_files": raw_count,
+            "text_files": text_count,
+            "text_bytes": text_bytes,
+            "sha256": digest,
+            "urls": [str(meta.get("url", ""))],
+        }
+
     urls = [str(u) for u in meta.get("fetch_urls", [])]
     if not urls and meta.get("url"):
         urls = [str(meta["url"])]
@@ -566,9 +601,14 @@ def fetch_source(
                     shutil.rmtree(raw_dir)
                 raw_dir.mkdir(parents=True, exist_ok=True)
                 for idx, url in enumerate(urls, start=1):
-                    data, _ = _download_bytes(url, timeout=max(timeout, 120))
+                    data, _ = _download_bytes(url, timeout=max(timeout, 180))
                     fetched_urls.append(url)
-                    fname = _safe_filename(url, "", idx)
+                    detected_ext = _detect_extension(data)
+                    fname = _safe_filename(url, detected_ext, idx)
+                    if Path(fname).suffix.lower() not in ARCHIVE_EXTENSIONS and detected_ext:
+                        fname = f"{Path(fname).stem}_{idx:02d}{detected_ext}"
+                    elif (raw_dir / fname).exists():
+                        fname = f"{Path(fname).stem}_{idx:02d}{Path(fname).suffix}"
                     fpath = raw_dir / fname
                     fpath.write_bytes(data)
                     raw_count += 1
@@ -624,6 +664,10 @@ def fetch_source(
             data, _ = _download_bytes(url, timeout=timeout)
             if fetch_type == "pdf":
                 fname = _safe_filename(url, ".pdf", idx)
+                if "?" in url:
+                    q_slug = re.sub(r"[^A-Za-z0-9._-]+", "_", urllib.parse.urlparse(url).query).strip("_")
+                    if q_slug:
+                        fname = f"{idx:02d}_{q_slug}.pdf"
                 pdf_path = raw_dir / fname
                 pdf_path.write_bytes(data)
                 txt_path = text_dir / Path(fname).with_suffix(".txt")

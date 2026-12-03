@@ -103,6 +103,24 @@ domains = ["02-sensors-actuators", "08-forced-induction", "10-diesel-ci", "14-ec
 verified_date = "2026-12-03"
 notes = "Authoritative OEM reference on CRDI hydraulics, piezo/solenoid injectors, EDC torque/smoke control, VGT, EGR, and DPF/SCR aftertreatment."
 
+[sources.bosch_fundamentals_reif]
+title = "Fundamentals of Automotive and Engine Technology: Standard Drives, Hybrid Drives, Brakes, Safety Systems - Konrad Reif / Bosch (Springer)"
+url = "https://link.springer.com/"
+access = "reference-book"
+fetch_type = "manual-local"
+domains = ["01-physics-combustion", "02-sensors-actuators", "07-torque-dbw-idle", "11-hybrids-hev-phev", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "Bosch Professional Automotive Information volume covering standard SI/CI drives, hybrid powertrain topologies, electrical energy management, and vehicle safety systems."
+
+[sources.denton_automotive_diagnostics]
+title = "Automotive Technician Training: Practical Worksheets - Tom Denton"
+url = "https://www.routledge.com/"
+access = "reference-book"
+fetch_type = "manual-local"
+domains = ["02-sensors-actuators", "09-closed-loop-diag", "15-methodology-safety"]
+verified_date = "2026-12-03"
+notes = "Practical sensor testing, diagnostic procedures, and electrical fault-finding worksheets."
+
 [sources.banish_engine_mgmt]
 title = "Engine Management: Advanced Tuning & Designing and Tuning High-Performance Fuel Injection Systems - Greg Banish"
 url = "https://www.calibratedsuccess.com/"
@@ -289,40 +307,73 @@ verified_date = "2026-12-03"
 notes = "Step-by-step setup, sensor calibration, base timing verification, first start, and steady-state/transient tuning workflow."
 
 [sources.motec_manuals]
-title = "MoTeC M1 Tune & Hundred-Series (M400/M600/M800) Technical Manuals / Installers"
+title = "MoTeC M1 Tune, GPRP Setup & Tuning, Flex Fuel, Launch, Idle & M400/M600/M800/M880/M84 Official PDF Manuals"
 url = "https://www.motec.com.au/downloads/"
 access = "open-pdf"
-fetch_type = "manual-local"
-domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
+fetch_type = "pdf"
+fetch_urls = [
+  "https://assets.motec.com.au/strapi/M1_tune_user_manual_45afdf4ce6.pdf",
+  "https://assets.motec.com.au/strapi/Mo_Te_C_M1_Tune_1_5_Beta_User_Guide_v1_5_027048ca36.pdf",
+  "https://assets.motec.com.au/strapi/M1_GPRP_Configuration_Manual_fcfd0c1d18.pdf",
+  "https://assets.motec.com.au/strapi/GPRP_Pro_Setup_and_Tuning_Guide_V1_4_309021de69.pdf",
+  "https://assets.motec.com.au/strapi/M1_Flex_Fuel_User_Guide_249c316b37.pdf",
+  "https://assets.motec.com.au/strapi/M1_Launch_Control_User_Guide_4d1e40932b.pdf",
+  "https://assets.motec.com.au/strapi/M1_Idle_Stepper_Motor_Setup_User_Guide_23609760bc.pdf",
+  "https://assets.motec.com.au/strapi/M400_M600_M800_M880_Manual_A5_70c4bad1b3.pdf",
+  "https://assets.motec.com.au/strapi/M84_Manual_A5_bd59be464c.pdf",
+]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "09-closed-loop-diag", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
 verified_date = "2026-12-03"
-notes = "Portal-gated downloads: drop M1 Tune installer (.exe/.msi) or M800 PDFs into raw/local/motec_manuals/ and run `kb.py refs fetch --id motec_manuals` for automatic extraction."
+notes = "9 official public MoTeC PDF manuals covering M1 Tune, GPRP Pro setup & tuning, flex-fuel, launch control, idle control, and M400-M880/M84 platforms."
 
 [sources.haltech_manuals]
-title = "Haltech NSP / ESP Software Help & Nexus/Elite Manuals"
-url = "https://www.haltech.com/downloads/"
+title = "Haltech Nexus R3/R5/S3 & Elite 1500/2500 Official PDF Guides (DBW, CAN, Setup)"
+url = "https://www.haltech.com/downloads/guides/"
 access = "open-pdf"
-fetch_type = "manual-local"
-domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures"]
+fetch_type = "pdf"
+fetch_urls = [
+  "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=66d503b952e3b52e72060aed&op=0",
+  "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=64092eadd89d9f2bff009922&op=0",
+  "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=679ab170e3e8bd0498062326&op=0",
+  "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=6719a1cc7e7f8391ca02c5f6&op=0",
+  "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=5d247867ee9bb852470181e2&op=0",
+  "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=5d247758ee9bb84e92310b32&op=0",
+]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures"]
 verified_date = "2026-12-03"
-notes = "JS-portal download: drop Haltech NSP/ESP installer (.exe/.msi) or PDF manuals into raw/local/haltech_manuals/ and run `kb.py refs fetch --id haltech_manuals`."
+notes = "Official Haltech Nexus R3/R5/S3 and Elite 1500/2500 PDF guides plus DBW and CAN wiring documentation."
 
 [sources.emtron_manuals]
-title = "Emtron Emtune Help & KV/SL Series Technical Manuals"
-url = "https://help.emtronaustralia.com.au/emtune/"
+title = "Emtron Resource Centre: Emtune Software Manual, First-Time Setup & KV/SL Hardware Docs"
+url = "https://docs.emtronaustralia.com.au/engine-management/index.html"
 access = "open-web"
-fetch_type = "manual-local"
-domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
+fetch_type = "html"
+fetch_urls = [
+  "https://docs.emtronaustralia.com.au/engine-management/index.html",
+  "https://docs.emtronaustralia.com.au/engine-management/emtune/index.html",
+  "https://docs.emtronaustralia.com.au/engine-management/getting-started/first-time-use/index.html",
+  "https://docs.emtronaustralia.com.au/engine-management/datasheets/kv-hardware-manual/index.html",
+  "https://docs.emtronaustralia.com.au/engine-management/datasheets/index.print.html",
+]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
 verified_date = "2026-12-03"
-notes = "Drop Emtune installer (.exe) or KV/SL PDF manuals into raw/local/emtron_manuals/ and run `kb.py refs fetch --id emtron_manuals`."
+notes = "Public Emtron Resource Centre documentation for Emtune software, initial ECU setup, and KV/SL hardware manuals."
 
 [sources.syvecs_manuals]
-title = "Syvecs / Life Racing SCal & S6/S8/S12 Technical Manuals"
-url = "https://www.syvecs.com/downloads/"
+title = "Syvecs / Life Racing SCal Software Manual, Parameter Glossary & S8/S12/GDI4 PDF Manuals"
+url = "https://www.syvecs.com/software/"
 access = "open-pdf"
-fetch_type = "manual-local"
-domains = ["03-airflow-load", "05-ignition-knock", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
+fetch_type = "pdf"
+fetch_urls = [
+  "https://www.syvecs.com/downloads/Syvecs_Manual_V1.1.pdf",
+  "https://www.syvecs.com/downloads/Syvecs_Parameters.pdf",
+  "https://www.syvecs.com/downloads/S8_Pinouts_and_Wiring_Info.pdf",
+  "https://www.syvecs.com/downloads/S12_Pinouts_and_Wiring_Info.pdf",
+  "https://www.syvecs.com/downloads/GDi4_Pinouts_and_Wiring_Info.pdf",
+]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
 verified_date = "2026-12-03"
-notes = "Cloudflare-protected portal: drop SCal installer/PDF manuals into raw/local/syvecs_manuals/ and run `kb.py refs fetch --id syvecs_manuals`."
+notes = "Official public Syvecs SCal/SView manual, complete parameter abbreviation dictionary, and S8/S12/GDi4 technical guides."
 
 [sources.vems_als_docs]
 title = "VEMS & Standalone Motorsport Technical Documentation (Anti-Lag, Launch, Flat-Shift)"
@@ -438,13 +489,13 @@ verified_date = "2026-12-03"
 notes = "Official UpRev PDF manuals for Hitachi/Nissan OEM ECUs covering MAF scaling, K-multiplier, target AFR, base/high-detonation timing, VTC/cam phasing, idle air volume learning, and ARC motorsport features."
 
 [sources.ecutek_manuals]
-title = "EcuTek ProECU & RaceROM Platform Tuning Manuals (PDF Archive)"
-url = "https://ecutek.zendesk.com/hc/en-us/sections/360001037312-ProECU-PDF-manual-archive"
-access = "open-pdf"
+title = "EcuTek ProECU & RaceROM Knowledge Base (Confluence)"
+url = "https://ecutek.atlassian.net/wiki/spaces/SUPPORT/pages/327698/EcuTek+Knowledge+Base"
+access = "open-web"
 fetch_type = "manual-local"
 domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
 verified_date = "2026-12-03"
-notes = "Cloudflare-protected Zendesk portal: download ProECU / RaceROM PDFs (Nissan 370Z/GTR/VR30, Subaru DIT/BRZ, BMW B58/S58, Mazda, Ford) into raw/local/ecutek_manuals/ and run `kb.py refs fetch --id ecutek_manuals`."
+notes = "EcuTek moved from Zendesk to Atlassian Confluence (partially anonymous/dealer-gated): save needed RaceROM/ProECU PDFs or pages into raw/local/ecutek_manuals/."
 
 [sources.pcmhammer_gm_docs]
 title = "PCM Hammer & UniversalPatcher GM PCM Documentation (Git Repositories)"
