@@ -13,7 +13,7 @@ summary_l0 = "Maps Bosch gasoline Motronic (ME7 -> MED9 -> MED17 -> MG1) and die
 [[edges]]
 type = "related_to"
 target = "oem_vve_and_mapped_points"
-note = "Bosch Motronic computes relative cylinder air charge rl = (ps - pbr) * fupsrl as the universal load axis across fueling, spark, and torque."
+note = "Bosch Motronic computes relative cylinder air charge rl = (p_br - pirg) * fupsrl as the universal load axis across fueling, spark, and torque."
 
 [[edges]]
 type = "related_to"
@@ -46,7 +46,7 @@ fact = "EDC15 operates primarily in injected fuel quantity (IQ mg/str), while ED
   - Prefix: `KF` = 3D map (`Kennfeld`), `KL` = 2D curve (`Kennlinie`), `CW` = Codeword/config bitmask, `K` or `C` = scalar constant, `SV` = Single-Value limit.
   - Physical roots: `rl` = relative air charge (`%`), `rk` = relative fuel mass, `ps`/`pvdk` = manifold/boost pressure, `zw` = ignition angle (`Zuendwinkel`), `md`/`mi` = torque (`Moment`), `lam`/`la` = lambda, `kr` = knock control (`Klopfregelung`), `ld` = boost control (`Ladedruck`), `abg`/`cat` = exhaust/catalyst temp, `ti`/`te` = injection time.
 - **Bosch Motronic Gasoline Core Map Dictionary (`ME7` -> `MED9` -> `MED17` -> `MG1`):**
-  - **Airflow / Load:** `MLHFM` (HFM MAF curve), `KFURL` (pressure-to-rl slope `fupsrl`), `KFPRG` (residual gas `pbr`), `BGSRM` (manifold filling model).
+  - **Airflow / Load:** `MLHFM` (HFM MAF curve), `KFURL` (pressure-to-rl slope `fupsrl`), `KFPRG` (internal residual gas partial pressure `pirg`), `BGSRM` (manifold filling model).
   - **Torque Structure:** `KFPED` (Driver Wish), `KFMIRL` (Desired Torque -> Target `rlsol`), `KFMIOP` (Actual `rl` -> Optimum Torque `miopt` & monitor ceiling!), `KFMIZUFIL` / `Level 2` torque monitor.
   - **Fueling:** `KRKTE` (PFI `ms/%`), `KRKATE` (GDI pressure-compensated `ms/%`), `TVUB` (dead-time vs `V_bat`), `TEMIN` (min PW), `FKKVS` (non-linear PW trim), `LAMFA` (driver lambda request), `KFLBTS` + `TABGSS` + `KFFDLBTS` (EGT/knock component protection enrichment).
   - **Ignition & Knock:** `KFZWOP` / `KFZWOP2` (MBT optimum spark for torque/EGT model!), `KFZW` / `KFZW2` (active knock-limited spark per VVT state), `KLR` / `WKRA` (knock retard + adaptive table).
@@ -71,7 +71,7 @@ Because Bosch Funktionsrahmen links **every** module (`Air -> Torque -> Spark ->
 
 ## Calibration Procedure & Dependencies
 1. Always identify exact Bosch **Software Version / Calibration ID** and use a verified **A2L / DAMOS / XDF** definition matching exact byte addresses and scaling factors (never guess map factors across software versions!).
-2. On every Bosch log, capture the diagnostic truth variables: `rl_w` (actual load), `rlsol_w` (requested load), `rlmax_w` (limited max load), `ps_w` vs `pvdkds_w` (boost target vs actual), `zwist` vs `zwsol` (actual vs requested spark), `wkrm`/`wkr[0..n]` (knock retard), `lamsbg_w` vs `lamsoni_w` (target vs actual lambda), `tabgm` (modeled EGT), and `nmot` (RPM).
+2. On every Bosch log, capture the diagnostic truth variables: `rl_w` (actual load), `rlsol_w` (requested load), `rlmax_w` (limited max load), `plsol_w` vs `pvdkds_w` (target vs actual pre-throttle boost), `ps_w` (modeled manifold pressure), `zwist` vs `zwsol` (actual vs requested spark), `wkrm`/`wkr[0..n]` (knock retard), `lamsbg_w` vs `lamsoni_w` (target vs actual lambda), `tabgm` (modeled EGT), and `nmot` (RPM).
 3. Verify zero hidden torque intervention (`rlsol_w` tracks `LDRXN` cleanly, `wped_w = 100%` yields `wdkba = 100%` throttle with zero mid-pull DBW closure!).
 
 ## Failure Modes & Safety Limits

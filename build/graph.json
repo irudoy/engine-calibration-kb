@@ -550,8 +550,9 @@
       ],
       "ecu_families": [
         "standalone",
-        "ecutek",
-        "bosch_motronic"
+        "bosch_motronic",
+        "hitachi_nissan",
+        "denso_subaru"
       ],
       "keywords": [
         "anti-lag",
@@ -576,7 +577,7 @@
         "syvecs_manuals"
       ],
       "updated": "2026-12-03",
-      "summary_l0": "Covers turbo anti-lag state machines (air bypass/DBW opening, extreme spark retard -20 to -40 deg ATDC, cyclic ignition cut, enrichment) and strict EGT, ECT, and timeout hardware limits.",
+      "summary_l0": "Covers turbo anti-lag state machines (air bypass/DBW opening, extreme spark retard 20 to 40 deg ATDC, cyclic ignition cut, enrichment) and strict EGT, ECT, and timeout hardware limits.",
       "path": "topics/13-motorsport-features/anti_lag_als_state_machine_thermal.md",
       "in_degree": 0,
       "out_degree": 5,
@@ -1303,10 +1304,9 @@
       ],
       "ecu_families": [
         "standalone",
-        "ecutek",
-        "merpmod",
-        "uprev",
-        "bosch_motronic"
+        "bosch_motronic",
+        "hitachi_nissan",
+        "denso_subaru"
       ],
       "keywords": [
         "flat foot shift",
@@ -1445,7 +1445,6 @@
       "ecu_families": [
         "standalone",
         "bosch_motronic",
-        "ecutek",
         "hitachi_nissan",
         "denso_subaru",
         "gm_vve",
@@ -1940,9 +1939,9 @@
       ],
       "ecu_families": [
         "standalone",
-        "ecutek",
-        "merpmod",
-        "bosch_motronic"
+        "bosch_motronic",
+        "hitachi_nissan",
+        "denso_subaru"
       ],
       "keywords": [
         "launch control",
@@ -3516,7 +3515,7 @@
       "source": "anti_lag_als_state_machine_thermal",
       "target": "mbt_vs_knock_limited_spark",
       "type": "depends_on",
-      "note": "ALS commands extreme spark retard (-15 to -45 deg ATDC) relative to verified base crank timing to shift combustion into the exhaust manifold."
+      "note": "ALS commands extreme spark retard (15 to 45 deg ATDC, i.e., -15 to -45 deg BTDC) relative to verified base crank timing to shift combustion into the exhaust manifold."
     },
     {
       "source": "anti_lag_als_state_machine_thermal",
@@ -3948,7 +3947,7 @@
       "source": "ethanol_e85_flex_fuel_blending",
       "target": "injector_characterization_spw",
       "type": "depends_on",
-      "note": "E85 demands ~34-40% more fuel mass (and ~28-33% more volume), requiring verified injector headroom (IDC <= 85%) and fuel pump capacity."
+      "note": "True E85 demands ~50% more fuel mass (~42-43% more volume) than E0 (~30-38% more volume for seasonal E70-E85 vs E10), requiring verified injector headroom (IDC <= 85%) and fuel pump capacity."
     },
     {
       "source": "ethanol_e85_flex_fuel_blending",
@@ -4344,7 +4343,7 @@
       "source": "launch_and_rolling_launch_control",
       "target": "mbt_vs_knock_limited_spark",
       "type": "depends_on",
-      "note": "Controlled spark retard (typically 0 to -20 deg ATDC) builds turbo spool energy on the limiter without over-revving."
+      "note": "Controlled spark retard (typically 0 to 20 deg ATDC, i.e., 0 to -20 deg BTDC) builds turbo spool energy on the limiter without over-revving."
     },
     {
       "source": "launch_and_rolling_launch_control",
@@ -4602,7 +4601,7 @@
       "source": "oem_vve_and_mapped_points",
       "target": "platform_bosch_motronic_and_edc",
       "type": "implemented_by",
-      "note": "Bosch Motronic realizes linear cylinder charging via relative load rl = (ps - pbr) * fupsrl."
+      "note": "Bosch Motronic realizes linear cylinder charging via relative load rl = (p_br - pirg) * fupsrl."
     },
     {
       "source": "oem_vve_and_mapped_points",
@@ -4632,7 +4631,7 @@
       "source": "platform_bosch_motronic_and_edc",
       "target": "oem_vve_and_mapped_points",
       "type": "related_to",
-      "note": "Bosch Motronic computes relative cylinder air charge rl = (ps - pbr) * fupsrl as the universal load axis across fueling, spark, and torque."
+      "note": "Bosch Motronic computes relative cylinder air charge rl = (p_br - pirg) * fupsrl as the universal load axis across fueling, spark, and torque."
     },
     {
       "source": "platform_bosch_motronic_and_edc",

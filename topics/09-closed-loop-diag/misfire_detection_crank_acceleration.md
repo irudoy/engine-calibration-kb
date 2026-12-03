@@ -56,7 +56,7 @@ fact = "Combining crank-angle torque estimation with per-cylinder speed fluctuat
   2. **Type A (Catalyst-Damaging Misfire, `~5-15%+` rate over `200` rev depending on load/RPM):** **Flashes MIL immediately** and executes **selective fuel-injector cutoff** on cylinder `x` to stop raw fuel + `O2` from melting the catalytic converter!
 - **Mandatory Mechanical Tolerance Adaptation (Overrun Learning):**
   Stamped `60-2` / `36-2` crank trigger wheels have tiny machining/runout errors (`+/-0.1-0.3 deg`) that look identical to misfire at `6000 RPM` (`dt` differences of microseconds!). OEM ECUs automatically learn a **Tooth-Error Correction Table** during fuel-cut overrun deceleration (`DFCO`, zero combustion torque!). Replacing a flywheel, clutch, or crank sensor without running the **Crank Variation / Segment Adaptation Learn** causes widespread false misfire faults!
-- **Lightweight Flywheel / Single-Mass Conversion Trap:** Reducing `J_eng` (swapping a damped dual-mass flywheel for a lightweight single-mass flywheel) amplifies crank torsional ripple by `2-3x`, routinely triggering false `P0300` high-RPM misfires unless roughness thresholds (`KFMIZUFIL` / misfire maps) are appropriately widened or re-adapted!
+- **Lightweight Flywheel / Single-Mass Conversion Trap:** Reducing `J_eng` (swapping a damped dual-mass flywheel for a lightweight single-mass flywheel) amplifies crank torsional ripple by `2-3x`, routinely triggering false `P0300` high-RPM misfires unless misfire roughness thresholds (e.g., Bosch `MDAS` / `KFLUL` maps) are appropriately widened or re-adapted!
 
 ## Physical Principle & Equations
 

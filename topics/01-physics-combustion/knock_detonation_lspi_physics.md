@@ -52,7 +52,7 @@ fact = "Resonant cavity knock oscillations are determined primarily by cylinder 
 - **Primary Acoustic Resonance Frequency (Draper Equation, 1st Circumferential Mode):**
   `f_(m,n) = (rho_(m,n) * c_sound) / (pi * B)`
   For the dominant `(1,0)` mode (`rho_(1,0) = 1.841`) with burned-gas `c_sound ~= 950-1050 m/s`:
-  `f_1,0 [kHz] ~= 900 / B [mm]` (approx. `560-600 / B_m` -> e.g., `~10.5 kHz` for `85 mm` bore, `~9.4 kHz` for `96 mm` bore). Higher modes appear at `~1.66x` (`(2,0)`), `~2.08x` (`(0,1)`), and `~2.28x` (`(3,0)`).
+  `f_1,0 [kHz] ~= 1800 / (pi * B [mm]) ~= 573 / B [mm]` (range `560-615 / B [mm]` -> e.g., `~6.7-7.1 kHz` for `85 mm` bore, `~6.0-6.3 kHz` for `96 mm` bore). Higher modes appear at `~1.66x` (`(2,0)`), `~2.08x` (`(0,1)`), and `~2.28x` (`(3,0)`).
 - **Octane Sensitivity (`S = RON - MON`):** Modern boosted/GDI engines operate in a high-pressure, lower-temperature ("beyond-RON") regime where high-sensitivity fuels (especially ethanol blends) outperform their `AKI = (RON + MON)/2` rating.
 
 ## Physical Principle & Equations

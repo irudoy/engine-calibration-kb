@@ -68,7 +68,7 @@ In `MS42`/`MS43`, the ECU intentionally blends live HFM MAF with `maf_sub_ivvt` 
 1. **Siemens MS4x:** Verify intake boot/DISA/CCV vacuum leaks (notorious M54 lean codes!) and healthy VANOS seals before tuning; calibrate `MAF` + `maf_sub` + `Fuel` + `Ignition` + `Dual-VANOS` together; always verify `MS4x` flash checksums.
 2. **Saab Trionic `T7`/`T8`:**
    - Install **ONLY genuine OEM NGK resistor spark plugs** (`BCPR7ES-11` / `PFR6H-10` per spec) and a genuine healthy **Direct Ignition Cassette (`DIC`)** -- aftermarket plugs/coils blind ion-sense knock detection!
-   - Inspect `Airmass Result Viewer` (`ECMS` active limiting code: `10 = Pedal`, `20 = Engine Torque`, `25 = Special`, `50 = Knock`, `51 = Turbo Speed`) in logs to confirm which limiter governs `mReq` at every RPM!
+   - Inspect `Airmass Result Viewer` (`ECMStat.ST_ActiveAirDem` active limiting code: e.g., `10 = Pedal`, `20 = Max Engine Torque`, `25 = Special Mode`, `50 = Knock Airmass Limit`, `51 = Max Engine Speed`) in logs to confirm which limiter governs `mReq` at every RPM!
    - Keep `Torque-to-Airmass` conversion honest on automatic transmission Saabs so the TCU receives true torque values!
 
 ## Failure Modes & Safety Limits

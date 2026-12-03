@@ -18,7 +18,7 @@ note = "Capacitive ethanol-content sensor (50-150 Hz) and fuel temperature outpu
 [[edges]]
 type = "depends_on"
 target = "injector_characterization_spw"
-note = "E85 demands ~34-40% more fuel mass (and ~28-33% more volume), requiring verified injector headroom (IDC <= 85%) and fuel pump capacity."
+note = "True E85 demands ~50% more fuel mass (~42-43% more volume) than E0 (~30-38% more volume for seasonal E70-E85 vs E10), requiring verified injector headroom (IDC <= 85%) and fuel pump capacity."
 
 [[edges]]
 type = "depends_on"
@@ -53,7 +53,7 @@ fact = "Linear blending of stoichiometric AFR (14.7 E0 -> 9.0 E100) and density 
 [[citations]]
 source = "injector_dynamics_library"
 section = "E85 Technical Article (Stoichiometry, Energy Density, Flow Requirements & Corrosion)"
-fact = "E85 (nominal 85% ethanol, stoich ~9.8) requires ~34-40% higher mass flow (~28-33% higher volumetric flow) than gasoline at identical lambda, demanding ~30% larger injector and fuel-pump sizing."
+fact = "Pump E85 (legally E51-E83 seasonally under ASTM D5798; nominal 85% vol ethanol stoich ~9.8) demands up to ~50% higher mass flow (~42-43% higher volume) than pure E0 at identical lambda (~28-38% volume across seasonal E70-E85 vs E10), requiring proportionally larger injectors and pumps."
 
 [[citations]]
 source = "alt_fuels_encyclopedia"
@@ -65,7 +65,7 @@ fact = "Ethanol's high heat of vaporization (~840 vs ~350 kJ/kg gasoline) and hi
 - **Reference Fuel Properties (E0 vs E85 vs E100):**
   - **E0 (Pure Gasoline):** `AFR_stoich = 14.7`, `rho ~= 0.745 g/cc`, `LHV ~= 43.4 MJ/kg`, Latent Heat `~= 350 kJ/kg`, `RON ~= 91-98`.
   - **E100 (Pure Ethanol):** `AFR_stoich = 9.0`, `rho ~= 0.789 g/cc`, `LHV ~= 26.8 MJ/kg`, Latent Heat `~= 840 kJ/kg`, `RON ~= 108-109`.
-  - **Nominal E85 (varies legally `E51-E83` seasonally!):** `AFR_stoich ~= 9.8`, `rho ~= 0.782 g/cc`, requires **`~34-40%` more fuel mass** (`~28-33%` more volume) than E0 at equal `lambda`!
+  - **Nominal E85 (varies legally `E51-E83` seasonally!):** `AFR_stoich ~= 9.81`, `rho ~= 0.782 g/cc`, requires **`~50%` more fuel mass** (`14.7 / 9.81 = 1.50`) and **`~42-43%` more volume** than pure E0 at equal `lambda` (`~32-44%` mass / `~28-38%` volume across seasonal `E70-E85` vs `E10` pump gas)!
 - **Exact Blend Stoichiometry & Density Equations (`f_eth` = Ethanol Mass/Vol Fraction `0..1`):**
   `AFR_stoich(f_m) = 14.7 * (1 - f_m) + 9.0 * f_m`
   `rho_blend(f_v) = 0.745 * (1 - f_v) + 0.789 * f_v`
@@ -90,7 +90,7 @@ On pump gasoline under `1.5 bar` boost, tuners run rich (`lambda = 0.76-0.80`) m
 - **OEM Flex Patches (`EcuTek RaceROM`, `MerpMod`, `GM Native Flex`, `Ford`, `Bosch Flex`):** Wire Continental sensor into an unused analog/frequency input (e.g., rear O2 or TGV/fuel tank pressure pin), enabling dual-table blending (`Base E0` <-> `Alt E85`) across fuel multiplier, timing, boost, cranking, and target lambda.
 
 ## Calibration Procedure & Dependencies
-1. **Verify Fuel System Headroom First:** Confirm fuel pumps, lines, filter, and injectors are **E85-compatible** (PTFE lines, stainless filters -- ethanol swells/dissolves rubber hoses and corrodes bare aluminum/zinc!) and sized for `>= 35%` extra volume at peak boost (`IDC <= 85%` on E85!).
+1. **Verify Fuel System Headroom First:** Confirm fuel pumps, lines, filter, and injectors are **E85-compatible** (PTFE lines, stainless filters -- ethanol swells/dissolves rubber hoses and corrodes bare aluminum/zinc!) and sized for `>= 40-45%` extra volume vs E0 at peak boost (`IDC <= 85%` on E85!).
 2. **Calibrate E0 (`E10`) Base Completely First:** Verify clean VE/MAF, knock-limited spark, boost, and cold starts on pump gas (`Ethanol = 0-10%`).
 3. **Fill With Verified High Ethanol (`E70-E85`):** Verify flex sensor reads steady `70-85%` (`120-135 Hz`), confirm modeled fuel calculation hits target lambda within `+/-2-3%` immediately (small `+2-4%` VE adjustment at WOT reflects extra charge-cooling air density).
 4. **Dyno-Optimize E85 Spark & Boost (Watch Torque Plateau, Not Knock!):** Sweep spark in `1-2 deg` steps; **STOP immediately when wheel torque gains `< 0.5-1%` for `+2 deg`** and back off `1-2 deg`! Verify `IDC <= 85%` and differential fuel pressure stays rock-solid.
@@ -100,4 +100,4 @@ On pump gasoline under `1.5 bar` boost, tuners run rich (`lambda = 0.76-0.80`) m
 - **Over-Advancing Past MBT on E85:** Silent rod-bending peak cylinder pressure without audible knock!
 - **Forgetting Fuel-Pump / HPFP / Injector Headroom:** A fuel system at `78%` IDC on gasoline hits `> 100%` static IDC on E85 -> sudden high-RPM lean-out! On stock GDI HPFPs, E85 often collapses rail pressure above `4500 RPM` unless blend is capped (`E30-E50`) or HPFP/PFI is upgraded.
 - **Hygroscopic Water Absorption & Phase Separation:** E85 sitting unused for months absorbs moisture -> corrodes injectors (black sticky gum on tips), lowers knock resistance, and fools capacitive flex sensors into reading `> 100%` (`> 155 Hz`).
-- **Unsafe Flex-Sensor Fault Fallback:** Defaulting a failed sensor to `0%` fuel while the tank is full of `E85` leans the engine by **`35%`** instantly! Separate fuel-failsafe strategy (hold last known good ethanol % for fuel + limit boost/RPM to limp) from timing/boost failsafe (drop spark & boost immediately to `E0` safe maps!).
+- **Unsafe Flex-Sensor Fault Fallback:** Defaulting a failed sensor to `0%` fuel while the tank is full of `E85` cuts delivered fuel mass by **`~33%`** (pushing `lambda` `1.50x` leaner instantly, e.g., `0.80 -> 1.20`!). Separate fuel-failsafe strategy (hold last known good ethanol % for fuel + limit boost/RPM to limp) from timing/boost failsafe (drop spark & boost immediately to `E0` safe maps!).

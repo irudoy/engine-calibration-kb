@@ -10,29 +10,33 @@ Designed for two primary workflows:
 
 ```text
 engine-calibration-kb/
-├── domains.toml         # Canonical registry of 15 calibration domains
-├── sources.toml         # Provenance registry of open technical sources and textbooks
-├── SCHEMA.md            # Frontmatter, typed-edge ontology, and L1/L2 authoring contract
-├── bootstrap/           # Layer 0: hand-curated startup context + profile overlays
-│   ├── 00-core-invariants.md
-│   ├── 01-ecu-taxonomy.md
-│   ├── 02-formulas-quickref.md
-│   └── profiles/
-│       ├── si.md
-│       ├── diesel.md
-│       ├── hev.md
-│       ├── alt-fuel.md
-│       └── motorsport.md
-├── topics/              # Layer 1: domain-grouped Markdown cards with TOML frontmatter & typed edges
-├── build/               # Compiled deterministic outputs (`kb.py build`)
-│   ├── graph.json       # Full typed graph, centrality metrics, communities, topo order
-│   ├── GRAPH_REPORT.md  # God nodes, communities, calibration order, cross-domain bridges
-│   ├── tree.json        # Hierarchical L0 domain/topic tree
-│   └── index.sqlite     # Local SQLite FTS5 index (gitignored, rebuilt automatically)
-├── tools/
-│   └── kb.py            # Zero-dependency CLI (build, bootstrap, search, show, impact, path, diagnose, check)
-└── tests/
-    └── test_kb.py       # Unit and integrity tests (`python3 -m unittest`)
+|-- domains.toml         # Canonical registry of 15 calibration domains
+|-- sources.toml         # Provenance registry of open technical sources and textbooks
+|-- sources.lock.toml    # Reproducible fetch/extraction lockfile (sha256, file counts)
+|-- SCHEMA.md            # Frontmatter, typed-edge ontology, and L1/L2 authoring contract
+|-- bootstrap/           # Layer 0: hand-curated startup context + profile overlays
+|   |-- 00-core-invariants.md
+|   |-- 01-ecu-taxonomy.md
+|   |-- 02-formulas-quickref.md
+|   `-- profiles/
+|       |-- si.md
+|       |-- diesel.md
+|       |-- hev.md
+|       |-- alt-fuel.md
+|       `-- motorsport.md
+|-- topics/              # Layer 1: 66 domain-grouped Markdown cards with TOML frontmatter & typed edges
+|-- bench/
+|   `-- queries.toml     # Regression benchmark suite (search, diagnose, impact, path)
+|-- build/               # Compiled deterministic outputs (`kb.py build`)
+|   |-- graph.json       # Full typed graph, centrality metrics, communities, topo order
+|   |-- GRAPH_REPORT.md  # God nodes, communities, calibration order, cross-domain bridges
+|   |-- tree.json        # Hierarchical L0 domain/topic tree
+|   `-- index.sqlite     # Local SQLite FTS5 index (gitignored, rebuilt automatically)
+|-- tools/
+|   |-- kb.py            # Zero-dependency CLI (build, bootstrap, search, show, impact, path, diagnose, check, bench)
+|   `-- refs.py          # Reference fetcher, extractor, and raw corpus search engine
+`-- tests/
+    `-- test_kb.py       # Unit, integrity, and benchmark tests (`python3 -m unittest`)
 ```
 
 ## Quick Start
@@ -41,8 +45,11 @@ engine-calibration-kb/
 # Build compiled graph, report, tree, and local FTS5 index
 python3 tools/kb.py build
 
-# Validate schema, provenance, DAG acyclicity, links, and bootstrap size budget
+# Validate schema, provenance, DAG acyclicity, typography, sign gates, budgets, and build freshness
 python3 tools/kb.py check
+
+# Run retrieval, symptom diagnosis, impact, and causal path regression benchmarks
+python3 tools/kb.py bench
 
 # Print startup context for an agent (profiles: all, si, diesel, hev, alt-fuel, motorsport)
 python3 tools/kb.py bootstrap --profile si

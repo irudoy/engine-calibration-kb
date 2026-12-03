@@ -1113,7 +1113,7 @@
             "motorsport",
             "si"
           ],
-          "summary_l0": "Covers turbo anti-lag state machines (air bypass/DBW opening, extreme spark retard -20 to -40 deg ATDC, cyclic ignition cut, enrichment) and strict EGT, ECT, and timeout hardware limits.",
+          "summary_l0": "Covers turbo anti-lag state machines (air bypass/DBW opening, extreme spark retard 20 to 40 deg ATDC, cyclic ignition cut, enrichment) and strict EGT, ECT, and timeout hardware limits.",
           "path": "topics/13-motorsport-features/anti_lag_als_state_machine_thermal.md",
           "sections": [
             "L1: Core Invariants & Equations",

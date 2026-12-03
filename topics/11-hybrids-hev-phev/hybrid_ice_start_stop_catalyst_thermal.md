@@ -56,7 +56,7 @@ fact = "Stopping the ICE during extended EV driving cools the three-way catalyst
 - **Resonance-Avoidance Spin-Up Law:**
   Engine mounts resonate violently near `250-450 RPM` (the exact speed a weak 12V starter crawls through!). High-voltage `MG1` / `P0-48V` / `P2` motors blast the ICE straight through `0 -> 900-1200 RPM` in **`< 200 ms`** *before* injecting fuel/spark (and often park the crankshaft at a known angle + hold intake VVT in deep LIVC Atkinson to cut cranking compression torque by `~40%`!).
 - **Mandatory Catalyst Light-Off & Re-Heat Override:**
-  - Every cold ICE start (and after long EV glides where modeled `T_cat` drops below `~300-350 C`), the supervisor **locks the ICE ON** in a controlled low-load catalyst-heating state (`~1200-1500 RPM`, mild load, retarded spark `-5 to -15 deg ATDC`) for `15-45 s` while the electric motor absorbs vehicle acceleration changes -- keeping emissions compliant without sluggish throttle feel!
+  - Every cold ICE start (and after long EV glides where modeled `T_cat` drops below `~300-350 C`), the supervisor **locks the ICE ON** in a controlled low-load catalyst-heating state (`~1200-1500 RPM`, mild load, retarded spark `5 to 15 deg ATDC`, i.e., `-5 to -15 deg BTDC`) for `15-45 s` while the electric motor absorbs vehicle acceleration changes -- keeping emissions compliant without sluggish throttle feel!
 - **Cold PHEV Kickdown Protection:** Never fire a `0 C` cold-soaked PHEV engine straight to `6000 RPM` WOT! Cap ICE max RPM/torque by `ECT` and `Oil Temp` (`e.g., max 3500-4000 RPM` until `ECT > 40 C` / oil pressure stabilized) while letting the electric motor carry peak immediate power.
 
 ## Physical Principle & Equations

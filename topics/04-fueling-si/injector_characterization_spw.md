@@ -113,7 +113,7 @@ Modifying injector tips (drilling/decapping) destroys spray atomization, shifts 
 
 ## ECU Implementation Patterns
 - **Bosch Motronic (`KRKTE`, `TVUB`, `TEMIN`, `FKKVS`):**
-  `KRKTE [ms/%] = (rho_air_0 * V_cyl) / (100 * AFR_stoich * Q_mass_inj)` (scaled for `rl` in `%`). `TVUB` is battery-voltage dead-time; `TEMIN` clamps minimum reliable pulsewidth; `FKKVS` applies a 3D `RPM x PW` correction matrix for non-linear pulsewidth and rail-pulsation effects.
+  `KRKTE [ms/%] = (rho_air_0 * V_cyl) / (100 * AFR_stoich * Q_mass_inj)` (with `rho_air_0 * V_cyl` in `g` and `Q_mass_inj` in `g/ms`, scaled for `rl` in `%`). `TVUB` is battery-voltage dead-time; `TEMIN` clamps minimum reliable pulsewidth; `FKKVS` applies a 3D `RPM x PW` correction matrix for non-linear pulsewidth and rail-pulsation effects.
 - **GM Gen IV / Gen V (`IFR`, `Voltage Offset`, `Short Pulse Adder`, `Min Injector Pulse`):** `IFR` is indexed by `MANVAC` (`dP`) to handle returnless systems natively; `Offset` is 2D (`V_bat x MANVAC`); `SPA` corrects ballistic low-PW flow.
 - **Hitachi / Nissan (`K-Multiplier`, `Latency`, `Minimum Effective PW`):** Global `K` scales base pulsewidth `TP`; `Injector Latency` adds battery-voltage dead-time.
 - **Standalone ECUs (Link Modelled, MoTeC M1, Emtron, MaxxECU, Haltech, ECUMaster):** Accept full 3D `DeadTime(V_bat, dP)`, `SPW_adder(PW_eff)`, rated `Flow @ Reference dP`, and live `Fuel Pressure Sensor` input for continuous Bernoulli `sqrt(dP / dP_ref)` and `DeadTime` compensation.
@@ -129,5 +129,5 @@ Modifying injector tips (drilling/decapping) destroys spray atomization, shifts 
 
 ## Failure Modes & Safety Limits
 - **Fuel Pump / Filter Starvation Under High Load:** If `P_rail` drops `20%` under boost without a fuel-pressure sensor + safety cut, actual fuel flow drops `~11%` (even more on boosted `dP`), instantly leaning out WOT -> detonation and melted pistons. Always configure a **Differential Fuel Pressure Safety Cut** (`dP < target - threshold` for `> 100-300 ms` under load).
-- **Injector Duty Cycle Saturation (`IDC > 90%`):** Prevents pintle closure, introduces unpredictable flow, and leaves zero headroom for cold ambient air density (`+10-15%`), E85 flex-fuel (`+35%`), or knock/EGT enrichment.
+- **Injector Duty Cycle Saturation (`IDC > 90%`):** Prevents pintle closure, introduces unpredictable flow, and leaves zero headroom for cold ambient air density (`+10-15%`), E85 flex-fuel (`+38-43%` volume vs E10/E0), or knock/EGT enrichment.
 - **Ignoring Returnless `dP` Scaling:** Tuning a returnless car with a fixed flow constant forces a tilted VE table that breaks whenever fuel pressure fluctuates or boost target changes.

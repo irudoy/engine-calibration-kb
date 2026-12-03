@@ -1,0 +1,245 @@
+# Regression benchmark for retrieval precision, symptom diagnosis, impact tracing, and causal paths.
+# Run via: python3 tools/kb.py bench
+
+[[search]]
+query = "how to calibrate wall wetting x-tau transient fuel"
+profile = "all"
+expect_top1 = ["wall_wetting_transient_fuel"]
+
+[[search]]
+query = "what is the Draper knock frequency formula for cylinder bore"
+profile = "all"
+expect_top1 = ["knock_detonation_lspi_physics", "knock_detection_windowing_filtering"]
+
+[[search]]
+query = "KRKTE TVUB TEMIN injector scaling Bosch Motronic"
+profile = "all"
+expect_top1 = ["injector_characterization_spw", "platform_bosch_motronic_and_edc"]
+
+[[search]]
+query = "Subaru IAM DAM FLKC FBKC knock learning"
+profile = "all"
+expect_top1 = ["closed_loop_knock_octane_learning", "platform_hitachi_nissan_and_denso_subaru"]
+
+[[search]]
+query = "Hitachi Nissan VQ35HR VQ37VHR K multiplier TP VVEL"
+profile = "all"
+expect_top1 = ["platform_hitachi_nissan_and_denso_subaru", "vvl_vvel_valvetronic_lift_control"]
+
+[[search]]
+query = "GM Virtual VE coefficients zone boundaries"
+profile = "all"
+expect_top1 = ["oem_vve_and_mapped_points", "platform_gm_vve_and_ford_hdfx"]
+
+[[search]]
+query = "Ford HDFX mapped points dual VCT blending"
+profile = "all"
+expect_top1 = ["oem_vve_and_mapped_points", "platform_gm_vve_and_ford_hdfx"]
+
+[[search]]
+query = "Saab Trionic ion sense direct ignition cassette"
+profile = "all"
+expect_top1 = ["ion_sense_and_cylinder_pressure_feedback", "platform_siemens_ms4x_and_trionic"]
+
+[[search]]
+query = "Siemens MS43 MS42 VANOS load calculation"
+profile = "all"
+expect_top1 = ["platform_siemens_ms4x_and_trionic"]
+
+[[search]]
+query = "diesel EOI end of injection duration SOI calculation"
+profile = "diesel"
+expect_top1 = ["diesel_soi_duration_eoi_calibration"]
+
+[[search]]
+query = "Bosch EDC17 torque limiter smoke map lambda IQ chain"
+profile = "diesel"
+expect_top1 = ["bosch_edc_torque_smoke_iq_chain"]
+
+[[search]]
+query = "VGT vane control EGR DPF regeneration SCR AdBlue"
+profile = "diesel"
+expect_top1 = ["diesel_vgt_egr_dpf_scr_aftertreatment"]
+
+[[search]]
+query = "common rail pressure IMV DRV pilot main post injection CP4"
+profile = "diesel"
+expect_top1 = ["crdi_rail_pressure_multi_injection"]
+
+[[search]]
+query = "how does hybrid planetary power split THS Willis equation work"
+profile = "hev"
+expect_top1 = ["hybrid_topologies_p0_p4_powersplit"]
+
+[[search]]
+query = "hybrid energy management ECMS SOC charge sustaining depleting"
+profile = "hev"
+expect_top1 = ["hybrid_energy_management_soc_ecms"]
+
+[[search]]
+query = "regenerative braking torque blending ABS battery charge limit"
+profile = "hev"
+expect_top1 = ["regenerative_braking_torque_blending"]
+
+[[search]]
+query = "hybrid moving ICE restart catalyst light off K0 clutch"
+profile = "hev"
+expect_top1 = ["hybrid_ice_start_stop_catalyst_thermal"]
+
+[[search]]
+query = "E85 flex fuel MBT spark trap rod bending"
+profile = "alt-fuel"
+expect_top1 = ["ethanol_e85_flex_fuel_blending"]
+
+[[search]]
+query = "water methanol injection failsafe flow sensor boost cut"
+profile = "alt-fuel"
+expect_top1 = ["water_methanol_injection_failsafes"]
+
+[[search]]
+query = "LPG CNG gaseous injection air displacement valve recession"
+profile = "alt-fuel"
+expect_top1 = ["lpg_cng_gaseous_liquid_injection"]
+
+[[search]]
+query = "pure methanol M100 stoichiometry latent heat safety"
+profile = "alt-fuel"
+expect_top1 = ["methanol_fuel_calibration"]
+
+[[search]]
+query = "anti lag system ALS air bypass spark retard EGT limit"
+profile = "motorsport"
+expect_top1 = ["anti_lag_als_state_machine_thermal"]
+
+[[search]]
+query = "rolling launch control 2-step boost building"
+profile = "motorsport"
+expect_top1 = ["launch_and_rolling_launch_control"]
+
+[[search]]
+query = "flat foot shift pit speed limiter map switching"
+profile = "motorsport"
+expect_top1 = ["flat_foot_shift_pit_limiter_map_switch"]
+
+[[search]]
+query = "traction control wheel slip staged torque cut rev limiter"
+profile = "motorsport"
+expect_top1 = ["traction_control_and_rev_limiters"]
+
+[[search]]
+query = "wastegate 3-port 4-port solenoid feedforward WGDC PID"
+profile = "all"
+expect_top1 = ["wastegate_feedforward_pid_boost_control"]
+
+[[search]]
+query = "compressor surge line choke line turbo map pressure ratio"
+profile = "all"
+expect_top1 = ["turbo_compressor_turbine_maps"]
+
+[[search]]
+query = "Roots TVS twin screw centrifugal supercharger parasitic loss"
+profile = "all"
+expect_top1 = ["supercharger_roots_twinscrew_centrifugal"]
+
+[[search]]
+query = "idle speed control spark torque reserve dashpot"
+profile = "all"
+expect_top1 = ["idle_speed_airflow_spark_reserve"]
+
+[[search]]
+query = "electronic throttle DBW dual channel torque monitoring safety"
+profile = "all"
+expect_top1 = ["electronic_throttle_dbw_control"]
+
+[[search]]
+query = "exhaust transport delay STFT LTFT closed loop lambda PID"
+profile = "all"
+expect_top1 = ["closed_loop_lambda_stft_ltft"]
+
+[[search]]
+query = "GDI high pressure fuel pump SOI split injection dual PFI"
+profile = "all"
+expect_top1 = ["gdi_dual_injection_timing"]
+
+[[search]]
+query = "crank cam VR Hall sensor 60-2 trigger offset timing light"
+profile = "all"
+expect_top1 = ["crank_cam_triggers_sync"]
+
+[[search]]
+query = "how to tune steady state dyno vs road calibration workflow"
+profile = "all"
+expect_top1 = ["calibration_workflow_dyno_vs_road"]
+
+[[search]]
+query = "DoE datalog sample rate transport delay alignment steady state filter"
+profile = "all"
+expect_top1 = ["doe_and_datalog_triage_methodology"]
+
+[[search]]
+query = "Bosch Motronic KFMIRL KFMIOP torque coordinator efficiency cascade"
+profile = "all"
+expect_top1 = ["oem_torque_structure_coordination", "platform_bosch_motronic_and_edc"]
+
+# Symptom diagnosis checks
+[[diagnose]]
+query = "tip-in lean stumble hesitation on rapid throttle stab"
+expect_symptom = "symptom_tip_in_lean_stumble"
+expect_causes = ["wall_wetting_transient_fuel", "speed_density_ve_model", "injector_characterization_spw"]
+
+[[diagnose]]
+query = "engine runs lean at high RPM WOT under boost"
+expect_symptom = "symptom_high_load_lean_out"
+expect_causes = ["injector_characterization_spw", "maf_alpha_n_hybrid_load", "gdi_dual_injection_timing"]
+
+[[diagnose]]
+query = "persistent knock retard and DAM IAM dropped"
+expect_symptom = "symptom_knock_and_dam_drop"
+expect_causes = ["mbt_vs_knock_limited_spark", "closed_loop_knock_octane_learning"]
+
+[[diagnose]]
+query = "why is my car hunting at idle and stalling on clutch in"
+expect_symptom = "symptom_idle_hunting_and_stall"
+expect_causes = ["idle_speed_airflow_spark_reserve", "cranking_ase_wue_dfco"]
+
+[[diagnose]]
+query = "boost oscillation surging waves and overboost spike"
+expect_symptom = "symptom_boost_oscillation_overboost"
+expect_causes = ["wastegate_feedforward_pid_boost_control", "bov_recirc_and_fi_thermal_protection"]
+
+[[diagnose]]
+query = "diesel black smoke soot and high EGT under load"
+expect_symptom = "symptom_diesel_black_smoke_high_egt"
+expect_causes = ["bosch_edc_torque_smoke_iq_chain", "diesel_soi_duration_eoi_calibration", "diesel_vgt_egr_dpf_scr_aftertreatment"]
+
+# Physical & calibration impact checks
+[[impact]]
+topic = "vvt_cam_phasing_overlap_iegr"
+depth = 2
+expect_impacted = ["speed_density_ve_model", "knock_detonation_lspi_physics", "mbt_vs_knock_limited_spark"]
+
+[[impact]]
+topic = "injector_characterization_spw"
+depth = 2
+expect_impacted = ["speed_density_ve_model", "maf_alpha_n_hybrid_load", "symptom_high_load_lean_out", "symptom_tip_in_lean_stumble"]
+
+[[impact]]
+topic = "bosch_edc_torque_smoke_iq_chain"
+depth = 2
+expect_impacted = ["diesel_vgt_egr_dpf_scr_aftertreatment", "symptom_diesel_black_smoke_high_egt"]
+
+# Causal / dependency path checks
+[[path]]
+from = "crank_cam_triggers_sync"
+to = "anti_lag_als_state_machine_thermal"
+max_hops = 4
+
+[[path]]
+from = "airflow_pressure_temp_sensors"
+to = "symptom_diesel_black_smoke_high_egt"
+max_hops = 4
+
+[[path]]
+from = "hybrid_topologies_p0_p4_powersplit"
+to = "regenerative_braking_torque_blending"
+max_hops = 3

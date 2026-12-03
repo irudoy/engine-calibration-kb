@@ -28,7 +28,7 @@ note = "Explicitly parameterize slope (fresh-air pumping) and intercept (residua
 [[edges]]
 type = "implemented_by"
 target = "platform_bosch_motronic_and_edc"
-note = "Bosch Motronic realizes linear cylinder charging via relative load rl = (ps - pbr) * fupsrl."
+note = "Bosch Motronic realizes linear cylinder charging via relative load rl = (p_br - pirg) * fupsrl."
 
 [[edges]]
 type = "implemented_by"
@@ -38,7 +38,7 @@ note = "GM Gen IV/V use polynomial Virtual VE zones while Ford HDFX blends cam-p
 [[citations]]
 source = "bosch_funktionsrahmen"
 section = "BGSRM / BGMSZS / BGSRM_RL (Relative Air Charge rl Calculation, VAG MED9.1)"
-fact = "Bosch Motronic computes relative cylinder air charge rl = (ps - pbr) * fupsrl, where fupsrl converts manifold pressure minus internal residual partial pressure (pbr) into normalized % cylinder fill."
+fact = "Bosch Motronic computes relative cylinder air charge rl = (p_br - pirg) * fupsrl, where fupsrl converts combustion-chamber pressure (p_br, derived from manifold pressure ps) minus internal residual partial pressure (pirg / pbrint) into normalized % cylinder fill."
 
 [[citations]]
 source = "ecutek_manuals"
@@ -54,9 +54,9 @@ fact = "GM Gen IV/V ECMs replace traditional lookup VE tables with piecewise 2nd
 ## L1: Core Invariants & Equations
 - **Why OEMs Left Simple 2D `VE(RPM, MAP)` Tables Behind:** Adding dual independent VVT (`60+ deg` intake and exhaust authority), variable intake runners (VLIM), turbo backpressure (`EMP`), and torque-based safety monitoring turns a 2D `VE(RPM, MAP)` table into a 5-6 dimensional surface that exceeds flash memory and calibration time unless factored physically.
 - **1. Bosch Motronic Relative Air Charge (`rl` [%], ME7 / MED9 / MED17 / MG1):**
-  `rl = (p_s - p_br) * fupsrl`
-  - `p_s`: modeled or measured intake manifold pressure (`hPa`).
-  - `p_br`: partial pressure of internal residual burned gas (`hPa`), governed by valve overlap (`KFURL` / `KFPRG` / cam angles) and exhaust pressure.
+  `rl = (p_br - pirg) * fupsrl`
+  - `p_br`: modeled combustion-chamber pressure (`hPa`), derived from intake manifold pressure `p_s` via `KFPBRK` / `KFPBRKNW`.
+  - `pirg` (or `pbrint` in MED9): partial pressure of internal residual burned gas (`hPa`), governed by valve overlap (`KFPRG` / cam angles) and exhaust pressure.
   - `fupsrl`: pressure-to-relative-charge slope (`% / hPa`), incorporating charge temperature (`T_ans`/`T_mot` blend) and cylinder VE (`KFURL`).
   - `rl = 100%` represents a cylinder completely filled with standard dry air at `1013 hPa`, `273 K` (`~1.29 kg/m^3`); boosted engines routinely reach `rl = 180-280%+`.
 - **2. GM Virtual Volumetric Efficiency (`VVE`, Gen IV E38/E67 & Gen V E92):**
@@ -93,7 +93,7 @@ In Bosch ME7/MED9/MED17/MG1:
 ## ECU Implementation Patterns
 - **Bosch ME7 / MED9 / MED17 / MG1:**
   - `KFURL`: volumetric efficiency conversion factor (`fupsrl`) vs RPM and cam state.
-  - `KFPRG`: internal residual gas pressure (`pbr`) vs RPM and cam overlap.
+  - `KFPRG`: internal residual gas partial pressure (`pirg`) vs RPM and cam overlap.
   - `BGSRM` / `BGMSZS`: reconciles HFM MAF measurement against modeled throttle flow (`msdk`) and cylinder fill (`rl`), updating multiplicative/additive airflow adaptations (`fra`/`ora`).
 - **GM Gen IV / Gen V:**
   - `VVE` polynomial coefficients (`RPM x MAP` zones) + `Dynamic Airflow` high-RPM MAF transition + `Open/Closed Baro` & `VVT` modifiers.

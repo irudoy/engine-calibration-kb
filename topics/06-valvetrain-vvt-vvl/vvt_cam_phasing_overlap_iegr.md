@@ -87,7 +87,7 @@ On PFI engines with aggressive overlap scavenging (`P_int > P_exh`), unburned fr
 ## ECU Implementation Patterns
 - **OEM Multi-Table VVT Coupling:**
   - **Ford HDFX (`Mapped Points`):** Dedicated SD airflow, MBT spark, borderline spark, and torque tables per `(Intake, Exhaust)` cam angle pair.
-  - **Hitachi / Nissan (`VTC`):** Intake (and exhaust on VQ37/VR30) target angle maps (`RPM x Load`) paired with VTC-indexed fuel/spark compensations and `VVEL` coordination.
+  - **Hitachi / Nissan (`VTC`):** Intake hydraulic VTC target angle maps (`RPM x Load`, plus electromagnetic exhaust `eVTC` on VQ35HR, or intake `VVEL` continuous lift on VQ37VHR with fixed exhaust cams) paired with VTC-indexed fuel/spark compensations.
   - **Denso / Subaru (`AVCS`) & Siemens BMW (`VANOS`):** Target angle tables (`RPM x Load`) + `ECT` cold-enable gates + VVT-compensated spark/load tables.
 - **Standalone ECUs (Link, MoTeC M1, Emtron, MaxxECU, Haltech, ECUMaster):** Separate 3D `Target Cam Angle (RPM x Load/TPS)` tables for each cam (Intake Bank 1/2, Exhaust Bank 1/2), plus 4D VE and Ignition trim overlays indexed by actual measured cam angle so temporary phaser lag does not cause transient lean/knock spikes.
 

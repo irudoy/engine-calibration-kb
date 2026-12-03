@@ -38,6 +38,67 @@ VALID_KINDS = frozenset(
 VALID_PROFILES = ("si", "diesel", "hev", "alt-fuel", "motorsport")
 VALID_PROFILE_SET = frozenset(VALID_PROFILES)
 
+VALID_ECU_FAMILIES = frozenset(
+    {
+        "standalone",
+        "bosch_motronic",
+        "bosch_edc",
+        "siemens_ms4x",
+        "hitachi_nissan",
+        "denso_subaru",
+        "gm_vve",
+        "ford_hdfx",
+        "saab_trionic",
+        "hev_supervisor",
+        "all",
+    }
+)
+
+SEARCH_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "can",
+        "do",
+        "does",
+        "for",
+        "from",
+        "how",
+        "if",
+        "in",
+        "into",
+        "is",
+        "it",
+        "my",
+        "of",
+        "on",
+        "or",
+        "should",
+        "that",
+        "the",
+        "this",
+        "to",
+        "under",
+        "vs",
+        "what",
+        "when",
+        "where",
+        "which",
+        "why",
+        "with",
+    }
+)
+
+DOUBLE_NEGATIVE_ATDC_RE = re.compile(
+    r"(?<![0-9])-\d+(?:\s*(?:to|->)\s*-\d+)?\s*deg\s*ATDC", re.IGNORECASE
+)
+
 VALID_EDGE_TYPES = frozenset(
     {
         "affects",
@@ -814,8 +875,16 @@ def assemble_bootstrap(root: Path, profile: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+def extract_query_tokens(raw_query: str) -> list[str]:
+    raw_tokens = re.findall(r"[A-Za-z0-9_]+", raw_query.lower())
+    filtered = [tok for tok in raw_tokens if tok not in SEARCH_STOPWORDS and len(tok) >= 2]
+    if filtered:
+        return filtered
+    return [tok for tok in raw_tokens if len(tok) >= 1]
+
+
 def sanitize_fts_query(raw_query: str) -> str:
-    tokens = re.findall(r"[A-Za-z0-9_]+", raw_query.lower())
+    tokens = extract_query_tokens(raw_query)
     if not tokens:
         return ""
     return " OR ".join(f'"{tok}"*' for tok in tokens)
@@ -845,6 +914,8 @@ def search_kb(
     }
 
     db_path = ensure_index(root, topics)
+    q_tokens = extract_query_tokens(query)
+    uniq_tokens = list(dict.fromkeys(q_tokens))
     fts_q = sanitize_fts_query(query)
     direct_hits: list[tuple[str, float]] = []
 
@@ -859,18 +930,34 @@ def search_kb(
                 ORDER BY score ASC
                 LIMIT ?
                 """,
-                (fts_q, max(limit * 3, 20)),
+                (fts_q, max(limit * 4, 25)),
             ).fetchall()
             for tid, score in rows:
                 if tid in allowed_ids:
-                    # FTS5 bm25 returns negative values (more negative = better)
-                    direct_hits.append((tid, float(-score)))
+                    t = topic_by_id[tid]
+                    base = float(-score)
+                    if uniq_tokens:
+                        head_hay = " ".join([t.id, t.title, " ".join(t.keywords)]).lower()
+                        body_hay = " ".join([head_hay, t.summary_l0, t.l1_body]).lower()
+                        head_hits = sum(
+                            1 for tok in uniq_tokens if re.search(rf"\b{re.escape(tok)}", head_hay)
+                        )
+                        body_hits = sum(
+                            1 for tok in uniq_tokens if re.search(rf"\b{re.escape(tok)}", body_hay)
+                        )
+                        coverage = body_hits / len(uniq_tokens)
+                        head_cov = head_hits / len(uniq_tokens)
+                        adjusted = base * (1.0 + 0.6 * coverage + 0.5 * head_cov)
+                    else:
+                        adjusted = base
+                    direct_hits.append((tid, adjusted))
+            direct_hits.sort(key=lambda x: (-x[1], x[0]))
         finally:
             conn.close()
 
     # Fallback substring scan if FTS returned nothing
     if not direct_hits:
-        tokens = [tok for tok in re.findall(r"[A-Za-z0-9_]+", query.lower()) if len(tok) >= 2]
+        tokens = [tok for tok in uniq_tokens if len(tok) >= 2]
         for t in topics:
             if t.id not in allowed_ids:
                 continue
@@ -1085,11 +1172,21 @@ def diagnose_symptom(root: Path, query: str) -> dict[str, Any]:
     if query in topic_by_id and topic_by_id[query].kind == "symptom":
         matched_symptoms = [topic_by_id[query]]
     else:
-        tokens = [tok for tok in re.findall(r"[A-Za-z0-9_]+", q_low) if len(tok) >= 2]
+        tokens = list(dict.fromkeys(extract_query_tokens(q_low)))
         scored: list[tuple[int, Topic]] = []
         for s in symptoms:
-            hay = " ".join([s.id, s.title, s.summary_l0, " ".join(s.keywords), s.l1_body]).lower()
-            score = sum(2 if tok in s.id or tok in s.title.lower() else 1 for tok in tokens if tok in hay)
+            head = " ".join([s.id.replace("_", " "), s.title, " ".join(s.keywords)]).lower()
+            l1 = " ".join([s.summary_l0, s.l1_body]).lower()
+            full = s.full_body.lower()
+            score = 0
+            for tok in tokens:
+                pat = rf"\b{re.escape(tok)}"
+                if re.search(pat, head):
+                    score += 4
+                elif re.search(pat, l1):
+                    score += 2
+                elif re.search(pat, full):
+                    score += 1
             if score > 0:
                 scored.append((score, s))
         scored.sort(key=lambda x: (-x[0], x[1].id))
@@ -1191,8 +1288,8 @@ def check_kb(root: Path, require_fresh_build: bool = True) -> list[str]:
                 errors.append(f"{rel_path}: invalid kind '{t.kind}'")
             if not t.profiles or any(p not in VALID_PROFILE_SET for p in t.profiles):
                 errors.append(f"{rel_path}: invalid profiles {t.profiles}")
-            if not t.ecu_families:
-                errors.append(f"{rel_path}: ecu_families must be non-empty")
+            if not t.ecu_families or any(f not in VALID_ECU_FAMILIES for f in t.ecu_families):
+                errors.append(f"{rel_path}: invalid or empty ecu_families {t.ecu_families}")
             if not t.keywords:
                 errors.append(f"{rel_path}: keywords must be non-empty")
             if not t.sources:
@@ -1204,6 +1301,10 @@ def check_kb(root: Path, require_fresh_build: bool = True) -> list[str]:
             for cit in t.citations:
                 if cit.source not in source_ids:
                     errors.append(f"{rel_path}: citation references unknown source '{cit.source}'")
+                elif cit.source not in t.sources:
+                    errors.append(
+                        f"{rel_path}: citation source '{cit.source}' is missing from topic sources list"
+                    )
                 if not cit.section or not cit.fact:
                     errors.append(f"{rel_path}: citation for '{cit.source}' must include section and fact")
             if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", t.updated):
@@ -1217,8 +1318,27 @@ def check_kb(root: Path, require_fresh_build: bool = True) -> list[str]:
             if not t.l1_body:
                 errors.append(f"{rel_path}: missing '## L1: ...' section")
 
-    # Validate edges & DAG acyclicity
+    # Validate ASCII cleanliness and spark ATDC sign convention across bootstrap + topics
+    for scan_dir in (root / "bootstrap", root / "topics"):
+        if not scan_dir.exists():
+            continue
+        for md_path in sorted(p for p in scan_dir.rglob("*.md") if p.is_file()):
+            rel_p = md_path.relative_to(root).as_posix()
+            raw_txt = md_path.read_text(encoding="utf-8")
+            for lineno, line in enumerate(raw_txt.splitlines(), start=1):
+                if any(ord(ch) > 127 for ch in line):
+                    errors.append(f"{rel_p}:{lineno}: non-ASCII character detected")
+                    break
+            m_sign = DOUBLE_NEGATIVE_ATDC_RE.search(raw_txt)
+            if m_sign:
+                errors.append(
+                    f"{rel_p}: double-negative ATDC angle '{m_sign.group(0)}' (use positive deg ATDC or negative deg BTDC)"
+                )
+
+    # Validate edges, duplicates, symptom/platform links & DAG acyclicity
     id_set = set(seen_ids.keys())
+    seen_edge_keys: set[tuple[str, str, str]] = set()
+    incoming_by_type: dict[str, set[str]] = collections.defaultdict(set)
     for t in topics:
         for e in t.edges:
             if e.type not in VALID_EDGE_TYPES:
@@ -1229,6 +1349,18 @@ def check_kb(root: Path, require_fresh_build: bool = True) -> list[str]:
                 errors.append(f"{t.rel_path}: self-loop edge on '{t.id}'")
             if not e.note:
                 errors.append(f"{t.rel_path}: edge to '{e.target}' missing note")
+            ekey = (t.id, e.target, e.type)
+            if ekey in seen_edge_keys:
+                errors.append(f"{t.rel_path}: duplicate edge {t.id} --[{e.type}]--> {e.target}")
+            seen_edge_keys.add(ekey)
+            if e.target in id_set:
+                incoming_by_type[e.target].add(e.type)
+
+    for t in topics:
+        if t.kind == "symptom" and "causes_symptom" not in incoming_by_type[t.id]:
+            errors.append(f"{t.rel_path}: symptom '{t.id}' has no incoming 'causes_symptom' edges")
+        if t.kind == "platform" and "implemented_by" not in incoming_by_type[t.id]:
+            errors.append(f"{t.rel_path}: platform '{t.id}' has no incoming 'implemented_by' edges")
 
     _, cycle_nodes = topological_depends_on(topics)
     if cycle_nodes:
@@ -1559,6 +1691,110 @@ def cmd_refs(args: argparse.Namespace, root: Path) -> int:
     return 1
 
 
+def run_bench(root: Path, bench_path: Path | None = None) -> dict[str, Any]:
+    path = bench_path or (root / "bench" / "queries.toml")
+    if not path.exists():
+        raise FileNotFoundError(f"Benchmark file not found: {path}")
+    with path.open("rb") as f:
+        spec = tomllib.load(f)
+
+    failures: list[str] = []
+    search_total = 0
+    search_top1 = 0
+    search_top3 = 0
+    for case in spec.get("search", []):
+        search_total += 1
+        q = str(case["query"])
+        prof = str(case.get("profile", "all"))
+        expected = [str(x) for x in case["expect_top1"]]
+        res = search_kb(root, q, profile=prof, limit=5, expand_hops=3)
+        direct_ids = [d["id"] for d in res["direct"]]
+        hit1 = bool(direct_ids and direct_ids[0] in expected)
+        hit3 = any(eid in direct_ids[:3] for eid in expected)
+        search_top1 += int(hit1)
+        search_top3 += int(hit3)
+        if not hit1:
+            failures.append(f"[search] '{q}' (profile={prof}): expected top-1 in {expected}, got {direct_ids[:3]}")
+
+    diag_total = 0
+    diag_pass = 0
+    for case in spec.get("diagnose", []):
+        diag_total += 1
+        q = str(case["query"])
+        exp_sym = str(case["expect_symptom"])
+        exp_causes = [str(x) for x in case.get("expect_causes", [])]
+        res = diagnose_symptom(root, q)
+        matches = res["matches"]
+        if not matches or matches[0]["symptom_id"] != exp_sym:
+            got_syms = [m["symptom_id"] for m in matches[:3]]
+            failures.append(f"[diagnose] '{q}': expected '{exp_sym}', got {got_syms}")
+            continue
+        cause_ids = {c["id"] for c in matches[0]["causes"]}
+        missing = [c for c in exp_causes if c not in cause_ids]
+        if missing:
+            failures.append(f"[diagnose] '{q}' ({exp_sym}): missing expected causes {missing} (have {sorted(cause_ids)})")
+            continue
+        diag_pass += 1
+
+    impact_total = 0
+    impact_pass = 0
+    for case in spec.get("impact", []):
+        impact_total += 1
+        root_id = str(case["topic"])
+        depth = int(case.get("depth", 3))
+        expected = [str(x) for x in case["expect_impacted"]]
+        res = trace_impact(root, root_id, max_depth=depth)
+        got = {item["id"] for item in res["impacted"]}
+        missing = [x for x in expected if x not in got]
+        if missing:
+            failures.append(f"[impact] '{root_id}' (depth={depth}): missing {missing}")
+        else:
+            impact_pass += 1
+
+    path_total = 0
+    path_pass = 0
+    for case in spec.get("path", []):
+        path_total += 1
+        src = str(case["from"])
+        dst = str(case["to"])
+        max_hops = int(case.get("max_hops", 6))
+        res = find_path(root, src, dst)
+        if res["mode"] == "unreachable" or len(res["steps"]) > max_hops:
+            failures.append(
+                f"[path] {src} -> {dst}: mode={res['mode']}, hops={len(res['steps'])} (max {max_hops})"
+            )
+        else:
+            path_pass += 1
+
+    return {
+        "passed": len(failures) == 0,
+        "search": {"top1": search_top1, "top3": search_top3, "total": search_total},
+        "diagnose": {"passed": diag_pass, "total": diag_total},
+        "impact": {"passed": impact_pass, "total": impact_total},
+        "path": {"passed": path_pass, "total": path_total},
+        "failures": failures,
+    }
+
+
+def cmd_bench(args: argparse.Namespace, root: Path) -> int:
+    res = run_bench(root, bench_path=args.file)
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=True))
+    else:
+        s = res["search"]
+        d = res["diagnose"]
+        i = res["impact"]
+        p = res["path"]
+        status = "PASSED" if res["passed"] else "FAILED"
+        print(
+            f"KB bench {status}: search top-1={s['top1']}/{s['total']} (top-3={s['top3']}/{s['total']}), "
+            f"diagnose={d['passed']}/{d['total']}, impact={i['passed']}/{i['total']}, path={p['passed']}/{p['total']}."
+        )
+        for fail in res["failures"]:
+            print(f"  - {fail}", file=sys.stderr)
+    return 0 if res["passed"] else 1
+
+
 def cmd_check(args: argparse.Namespace, root: Path) -> int:
     errors = check_kb(root, require_fresh_build=not args.skip_build_check)
     if errors:
@@ -1668,6 +1904,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("check", help="Validate schema, links, DAG acyclicity, budgets, and build freshness")
     sp.add_argument("--skip-build-check", action="store_true")
     sp.set_defaults(func=cmd_check)
+
+    sp = sub.add_parser("bench", help="Run retrieval, diagnosis, impact, and path regression benchmarks")
+    sp.add_argument("--file", type=Path, default=None, help="Optional path to custom benchmark TOML file")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_bench)
 
     return p
 

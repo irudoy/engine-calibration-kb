@@ -61,7 +61,7 @@ fact = "Retarding ignition shifts heat release later into the expansion stroke, 
   2. **Mixture Lambda (`lambda`):** Peak exhaust temperature occurs right near **`lambda ~= 0.98-1.02`**; enriching to `0.80` cuts EGT by **`~120-180 C`**, while leaning past `1.10` also lowers cylinder EGT (though unburned `O2` risks valve oxidation).
   3. **Misfire / Unburned Fuel Exotherm Inside the Catalyst:** A single dead cylinder dumping unburned fuel + `O2` onto a hot `600 C` platinum/rhodium substrate creates an internal catalytic furnace (`+300 to +600 C` rise -> **melts ceramic monolith in `< 30 seconds`**!). That is why flashing Check Engine Light (catalyst-damaging misfire) forces immediate **injector cut on the misfiring cylinder**!
 - **Three-Way Catalyst (TWC) Thermal & Lambda Windows:**
-  - **Light-off temperature:** `~280-320 C` (cold-start catalyst heating retards spark to `-10 to -20 deg ATDC` for `20-45 s` to hit light-off quickly).
+  - **Light-off temperature:** `~280-320 C` (cold-start catalyst heating retards spark to `10 to 20 deg ATDC`, i.e., `-10 to -20 deg BTDC`, for `20-45 s` to hit light-off quickly).
   - **Normal efficient operating band:** `400-850 C` within `lambda = 0.995-1.005`.
   - **Thermal sintering / melt damage:** `> 900-950 C` sustained (ceramic); `> 1000-1050 C` (metallic sports cat).
 - **Catalyst Oxygen Storage Capacity (`OSC`) Diagnosis (`P0420`/`P0430`):** A healthy TWC absorbs and releases `O2` as pre-cat lambda oscillates, holding the **post-cat narrowband O2** nearly flat (`~0.6-0.7 V`). As the catalyst degrades (or is removed), post-cat O2 begins oscillating in sync with pre-cat O2 -> triggers `P0420`.
@@ -73,7 +73,7 @@ A quick 3rd-gear chassis-dyno pull lasts only **`5-8 seconds`**, barely `1-2` th
 - Never judge EGT safety solely from a 5-second dyno pull; always validate against physical or calibrated modeled EGT under sustained load.
 
 ### 2. Catalyst Heating vs Component Protection Trade-Off
-- **Cold Start (`ECT < 40 C`, `T_cat < 300 C`):** ECU *intentionally* raises EGT via high idle + extreme spark retard (`-10 to -20 deg ATDC`) + secondary air injection (or split GDI) to light off the catalyst rapidly.
+- **Cold Start (`ECT < 40 C`, `T_cat < 300 C`):** ECU *intentionally* raises EGT via high idle + extreme spark retard (`10 to 20 deg ATDC`, i.e., `-10 to -20 deg BTDC`) + secondary air injection (or split GDI) to light off the catalyst rapidly.
 - **High Load (`T_exh > 850-900 C`):** ECU switches to **Component Protection (`KFLBTS`)**, commanding rich lambda (`0.72-0.80`) and capping boost/load if temperature continues climbing.
 
 ## ECU Implementation Patterns

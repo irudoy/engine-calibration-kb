@@ -48,7 +48,7 @@ fact = "Gaseous fuel metering must continuously compensate gas density for both 
 
 ## L1: Core Invariants & Equations
 - **Reference Fuel Properties (Gasoline vs LPG vs CNG):**
-  - **LPG (Autogas, propane/butane mix `60/40` to `100/0`):** `AFR_stoich ~= 15.5-15.6`, `LHV ~= 46.0 MJ/kg`, `RON ~= 103-112`, liquid density `~0.51-0.55 g/cc` (requires `~20-25%` more liquid volume than gasoline, but *similar* mass!).
+  - **LPG (Autogas, propane/butane mix `60/40` to `100/0`):** `AFR_stoich ~= 15.5-15.6`, `LHV ~= 46.0 MJ/kg`, `RON ~= 103-112`, liquid density `~0.51-0.55 g/cc` (requires `~25-33%` more liquid volume than gasoline at equal lambda, while mass consumption is slightly lower!).
   - **CNG (Compressed Natural Gas, `> 85-95%` methane `CH4`):** `AFR_stoich ~= 17.2`, `LHV ~= 48-50 MJ/kg`, `RON ~= 120-130`!
 - **Gaseous Injector Density & Flow Equation (Mandatory `P_gas` & `T_gas` Compensation!):**
   Unlike incompressible liquids (`rho ~= const`), gaseous fuel density inside the gas rail varies strongly with both **rail absolute pressure `P_gas`** and **gas temperature `T_gas [K]`**:

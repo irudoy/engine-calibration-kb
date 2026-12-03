@@ -39,8 +39,8 @@ All equations use explicit SI or standard automotive units. Always check unit co
 ## 4. Combustion, Ignition & Knock
 - **Optimal Combustion Phasing:** Target `MFB50 ~= 7-10 deg ATDC` -> peak cylinder pressure around `14-17 deg ATDC` (MBT).
 - **Primary Cylinder Bore Knock Frequency (Draper approximation, 1st circumferential mode):**
-  `f_knock [kHz] ~= 1.841 * c_sound / (pi * B) ~= 900 / B_mm`
-  (typical `c_sound ~= 950-1050 m/s` at burned-gas temp; refine via FFT on actual knock sensor logs; harmonics appear at `~1.66x`, `~2.08x` fundamental).
+  `f_knock [kHz] ~= 1.841 * c_sound / (pi * B) ~= 1800 / (pi * B_mm) ~= 573 / B_mm`
+  (typical `c_sound ~= 950-1050 m/s` at burned-gas temp -> `560-615 / B_mm` kHz, e.g., `~6.7-7.1 kHz` for an `85 mm` bore; refine via FFT on actual knock sensor logs; higher modes appear at `~1.66x`, `~2.08x`, `~2.28x` fundamental).
 - **Torque Efficiency Cascade (OEM Torque-Based SI):**
   `T_ind = T_opt(RPM, Load) * eta_spark(dSpark_from_MBT) * eta_lambda(lambda)`
   `T_brake = T_ind - T_friction(RPM, ECT) - T_pumping - T_aux`
@@ -57,6 +57,6 @@ All equations use explicit SI or standard automotive units. Always check unit co
 - **Reference Fuel Properties (approximate):**
   - Gasoline (E0): Stoich `14.7`, LHV `~43.4 MJ/kg`, Latent heat `~350 kJ/kg`.
   - Ethanol (E100): Stoich `9.0`, LHV `~26.8 MJ/kg`, Latent heat `~840 kJ/kg`.
-  - E85 (nominal): Stoich `~9.8`, requires `~34-40%` more fuel mass than E0 at equal lambda.
+  - E85 (nominal 85% vol ethanol): Stoich `~9.8`, requires `~50%` more fuel mass (`~42-43%` more volume) than E0 at equal lambda (`~32-44%` mass / `~28-38%` volume across seasonal E70-E85 vs E10 pump gas).
   - Methanol (M100): Stoich `6.45`, LHV `~19.9 MJ/kg`, Latent heat `~1100 kJ/kg`.
   - Propane (LPG): Stoich `~15.5`, LHV `~46.3 MJ/kg`. Methane (CNG): Stoich `~17.2`, LHV `~50.0 MJ/kg`.

@@ -4,7 +4,7 @@ title = "Injection Timing (EOI/SOI), Gasoline Direct Injection (GDI), and Dual P
 domain = "04-fueling-si"
 kind = "control"
 profiles = ["si", "hev", "alt-fuel", "motorsport"]
-ecu_families = ["standalone", "bosch_motronic", "ecutek", "hitachi_nissan", "denso_subaru", "gm_vve", "ford_hdfx"]
+ecu_families = ["standalone", "bosch_motronic", "hitachi_nissan", "denso_subaru", "gm_vve", "ford_hdfx"]
 keywords = ["injection timing", "EOI", "SOI", "GDI", "direct injection", "dual injection", "port and direct", "split injection", "HPFP", "rail pressure", "KRKATE", "wall impingement", "soot", "LSPI"]
 sources = ["bosch_gasoline_mgmt", "bosch_funktionsrahmen", "ecumaster_manuals", "ecutek_manuals", "syvecs_manuals", "mxt_me7_med17_docs", "link_pclink_help"]
 updated = "2026-12-03"
@@ -73,7 +73,7 @@ fact = "Direct injection window is strictly bounded in crank-angle degrees betwe
 - **GDI Injection Timing (`SOI` -- Start of Injection Reference):**
   - **Homogeneous Single-Pulse:** Typical `SOI ~= 300-260 deg BTDC` firing (early intake stroke, once piston clears top so spray avoids direct piston-crown impingement, using peak intake tumble to mix).
   - **High-Load / Low-RPM Split Injection (LSPI & Soot Control):** Splits total fuel into `2-3` pulses (e.g., `60-70%` intake stroke + `30-40%` late intake / early compression) to prevent spray penetration onto cylinder liner oil film (suppressing LSPI) and improve charge cooling.
-  - **Cold Catalyst Heating Split:** Early intake homogeneous pulse + small late compression pulse (`~40-60 deg BTDC` firing) stabilizes combustion under extreme spark retard (`-10 to -20 deg ATDC`).
+  - **Cold Catalyst Heating Split:** Early intake homogeneous pulse + small late compression pulse (`~40-60 deg BTDC` firing) stabilizes combustion under extreme spark retard (`10 to 20 deg ATDC`, i.e., `-10 to -20 deg BTDC`).
 - **Dual Injection (`PFI + GDI`) Fuel Mass Conservation:**
   `m_fuel_total = m_fuel_pfi + m_fuel_gdi`, where `m_fuel_pfi = f_pfi * m_fuel_total` and `m_fuel_gdi = (1 - f_pfi) * m_fuel_total`.
   Both stages MUST have exact independent injector characterization (`Q`, `dP`, `DeadTime`, `SPW`) and respect **minimum pulsewidth floors** (`PW_min`): if `f_pfi` yields `PW_pfi < PW_min`, snap `f_pfi` to `0` (100% GDI) or clamp safely rather than commanding unstable ballistic pulses.
@@ -115,7 +115,7 @@ Modern architectures (Toyota D-4S, Ford Gen 3 Coyote / EcoBoost, VW EA888 Gen 3,
    - Enable smooth `PFI/GDI Split Ratio` transitions and verify zero lambda spikes or minimum-PW glitches across the blend zone.
 
 ## Failure Modes & Safety Limits
-- **HPFP Rail Pressure Drop Under WOT (`P_rail_actual < P_rail_target` by `> 10-15%`):** Common when converting a stock GDI engine to E85 (`+35%` volume demand) or higher boost. Causes sudden high-RPM lean-out -> immediate piston damage. Configure hard **Rail Pressure Deviation Safety Cut**.
+- **HPFP Rail Pressure Drop Under WOT (`P_rail_actual < P_rail_target` by `> 10-15%`):** Common when converting a stock GDI engine to E85 (`+38-43%` volume demand vs E10/E0) or higher boost. Causes sudden high-RPM lean-out -> immediate piston damage. Configure hard **Rail Pressure Deviation Safety Cut**.
 - **GDI Injection Window Overrun (`EOI` Pushing Into Late Compression):** Liquid fuel hits the rising piston crown, creating heavy black smoke, cylinder washdown, misfire, and severe knock/LSPI. Reduce GDI share (shift to PFI), raise rail pressure within HPFP limits, or advance `SOI` cautiously (avoiding early IVO back-spray into intake port).
 - **Early GDI `SOI` Bore Wash & LSPI:** Firing high-pressure GDI too early (`> 320-340 deg BTDC`) when the piston is near TDC blasts fuel straight onto the piston crown or across the open cylinder liner, diluting oil and triggering LSPI.
 - **Intake Valve Carbon Deposits (GDI-Only Engines):** Without PFI fuel washing the intake valves, PCV oil mist bakes onto hot intake valves over `40-80k km`, choking swirl/tumble and causing cold-start misfires and VE loss.

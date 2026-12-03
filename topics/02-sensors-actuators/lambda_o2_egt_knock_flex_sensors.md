@@ -60,7 +60,7 @@ fact = "Standard GM/Continental capacitive flex-fuel sensors output a frequency 
 - **Location Matters Dramatically:** Pre-turbine manifold collector (`25-50 mm` from exhaust port or right before turbo inlet) reads **`150-250 C` hotter** than post-turbine downpipe probes because the turbine extracts enthalpy across its expansion ratio. Never compare post-turbine EGT against pre-turbine limits!
 
 ### 3. Piezoelectric Knock Sensors
-- **Flat-Response (Wideband) Bosch-Style Sensors:** Nearly flat frequency response from `~3-20 kHz` (internal resonance `> 25 kHz`). Mandatory for programmable ECUs because one sensor fits any bore diameter (`f_knock ~= 900 / B_mm`) via software digital bandpass filtering.
+- **Flat-Response (Wideband) Bosch-Style Sensors:** Nearly flat frequency response from `~3-20 kHz` (internal resonance `> 25 kHz`). Mandatory for programmable ECUs because one sensor fits any bore diameter (`f_1,0 [kHz] ~= 1800 / (pi * B_mm) ~= 573 / B_mm`) via software digital bandpass filtering.
 - **Mounting Physics:** Must bolt flush onto a machined cast boss on the engine block (clean dry threads, **no washers or thread tape**) torqued strictly to specification (`typically 20 +/- 5 Nm`). Over-torquing preloads/cracks the piezo crystal; under-torquing introduces low-frequency mechanical rattle and attenuates high-frequency knock energy.
 
 ### 4. Ethanol Content (Flex-Fuel) Sensor

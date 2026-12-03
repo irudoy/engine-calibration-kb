@@ -52,7 +52,7 @@ fact = "Open-source MerpMod and EcuTek RaceROM extend stock Denso/Hitachi SH7058
   - **Key Hitachi Subsystems:**
     - **Fueling:** `Target AFR` + `Fuel Compensation (RPM x BFS)` (fine VE/trim matrix, keep near `100%` when MAF is right!) + dual-bank closed-loop wideband O2 (`A/F Sensor 1 B1/B2`).
     - **Ignition:** `Main Timing` vs `High-Detonation Timing` (blended via knock learning) + per-cylinder knock retard.
-    - **Valvetrain & Idle:** `VTC` (Intake + Exhaust cam phasing on HR/VHR/VR) + `VVEL` (continuous intake lift on VQ37VHR) + mandatory **Idle Air Volume Learning (`IAVL`)** after throttle/battery service!
+    - **Valvetrain & Idle:** `VTC` (intake hydraulic VTC + exhaust electromagnetic `eVTC` on VQ35HR; intake VTC + continuous `VVEL` intake lift with fixed exhaust cam on VQ37VHR; intake electric `eVTC` on VR30) + mandatory **Idle Air Volume Learning (`IAVL`)** after throttle/battery service!
     - **Dual MAF / Dual Throttle (VQ35HR / VQ37VHR / VR38):** Averages/sums Bank 1 and Bank 2 MAFs and coordinates synchronized dual DBW throttle bodies (check bank-to-bank MAF & STFT symmetry!).
 - **2. Denso / Subaru Platform (`SH7055` / `SH7058` / `SH7059` / `RH850`, EJ20/EJ25, FA20/FA24):**
   - **Primary Load Currency -- Engine Load (`g/rev`):**

@@ -124,6 +124,12 @@ class RealRepoTests(unittest.TestCase):
         errors = kb.check_kb(REPO_ROOT, require_fresh_build=True)
         self.assertEqual(errors, [], f"Repo check failed: {errors}")
 
+    def test_real_repo_passes_bench(self) -> None:
+        res = kb.run_bench(REPO_ROOT)
+        self.assertTrue(res["passed"], f"Bench failed: {res['failures']}")
+        self.assertEqual(res["search"]["top1"], res["search"]["total"])
+        self.assertEqual(res["diagnose"]["passed"], res["diagnose"]["total"])
+
     def test_bootstrap_profiles_within_budget(self) -> None:
         for prof in ("all", *kb.VALID_PROFILES):
             text = kb.assemble_bootstrap(REPO_ROOT, prof)
@@ -203,6 +209,29 @@ class GraphEngineTests(unittest.TestCase):
             joined = "\n".join(errors)
             self.assertIn("depends_on cycle detected", joined)
             self.assertIn("dangling edge target 'nonexistent_node'", joined)
+
+    def test_check_catches_quality_and_sign_gates(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_fixture_kb(root)
+
+            # Inject duplicate edge, invalid ecu_family, and double-negative ATDC sign error
+            ww_path = root / "topics/04-fueling-si/wall-wetting.md"
+            text = ww_path.read_text(encoding="utf-8")
+            text = text.replace('ecu_families = ["standalone", "bosch_motronic"]', 'ecu_families = ["bogus_tool"]')
+            dup_edge = (
+                '\n[[edges]]\ntype = "depends_on"\ntarget = "ve_airflow_model"\n'
+                'note = "Duplicate edge test."\n+++'
+            )
+            text = text.replace("\n+++", dup_edge, 1)
+            text += "\nRetard spark to -15 deg ATDC.\n"
+            ww_path.write_text(text, encoding="utf-8")
+
+            errors = kb.check_kb(root, require_fresh_build=False)
+            joined = "\n".join(errors)
+            self.assertIn("invalid or empty ecu_families", joined)
+            self.assertIn("duplicate edge wall_wetting_film --[depends_on]--> ve_airflow_model", joined)
+            self.assertIn("double-negative ATDC angle '-15 deg ATDC'", joined)
 
 
 class RefsManagerTests(unittest.TestCase):
