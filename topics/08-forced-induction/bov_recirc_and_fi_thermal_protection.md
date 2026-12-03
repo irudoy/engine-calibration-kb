@@ -30,6 +30,16 @@ type = "related_to"
 target = "maf_alpha_n_hybrid_load"
 note = "Vent-to-atmosphere BOVs downstream of a draw-through MAF sensor vent metered air and cause severe lift-off rich stalls."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_boost_oscillation_overboost"
+note = "Boost leaks, stuck wastegates, or missing overboost/deviation guards cause uncontrolled creep or surge."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_idle_hunting_and_stall"
+note = "Vent-to-atmosphere BOVs on draw-through MAF or soft leaking BOV springs cause lift-off rich stalls."
+
 [[citations]]
 source = "bosch_gasoline_mgmt"
 section = "Turbocharger Overrun Air Recirculation Valve & Thermal Protection"

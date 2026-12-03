@@ -30,6 +30,11 @@ type = "related_to"
 target = "gdi_dual_injection_timing"
 note = "Port injection exhibits strong intake-runner fuel films, whereas high-pressure GDI minimizes port wall-wetting but retains smaller in-cylinder piston/wall film dynamics."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_tip_in_lean_stumble"
+note = "Insufficient film-deposition compensation (X) or missing async dTPS enrichment causes immediate tip-in lean stumble."
+
 [[citations]]
 source = "guzzella_onder_ice"
 section = "Sec. 2.4.2: Wall-Wetting Dynamics (pp. 53-58)"

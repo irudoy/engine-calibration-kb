@@ -30,6 +30,11 @@ type = "related_to"
 target = "knock_detection_windowing_filtering"
 note = "Ion current and cylinder pressure measure knock waves directly inside the chamber without block acoustic attenuation."
 
+[[edges]]
+type = "implemented_by"
+target = "platform_siemens_ms4x_and_trionic"
+note = "Saab Trionic T5/T7/T8 uses spark-plug ionization inside the Direct Ignition Cassette for knock, misfire, and phase sync."
+
 [[citations]]
 source = "kiencke_nielsen_acs"
 section = "Combustion Sensing: Cylinder Pressure & Spark-Plug Ion Current"

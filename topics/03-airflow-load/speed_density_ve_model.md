@@ -30,6 +30,21 @@ type = "related_to"
 target = "gas_exchange_volumetric_efficiency"
 note = "The VE table empirically encodes runner wave tuning, valve flow, and residual gas behavior."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_tip_in_lean_stumble"
+note = "Uncalibrated destination VE cells mimic transient tip-in lean spikes."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_idle_hunting_and_stall"
+note = "Steep VE/lambda slopes around idle MAP/RPM create self-sustaining idle RPM oscillations."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_standalone_ecus"
+note = "Modern standalone ECUs default to Modeled Speed Density VE with IAT/ECT charge-temperature blending."
+
 [[citations]]
 source = "link_pclink_help"
 section = "Modelled Fuel Equation & Charge Temperature Approximation (charge_temp_correction.txt)"

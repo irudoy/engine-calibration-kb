@@ -25,6 +25,16 @@ type = "related_to"
 target = "gas_exchange_volumetric_efficiency"
 note = "Explicitly parameterize slope (fresh-air pumping) and intercept (residual gas) across cam phasing and exhaust backpressure."
 
+[[edges]]
+type = "implemented_by"
+target = "platform_bosch_motronic_and_edc"
+note = "Bosch Motronic realizes linear cylinder charging via relative load rl = (ps - pbr) * fupsrl."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_gm_vve_and_ford_hdfx"
+note = "GM Gen IV/V use polynomial Virtual VE zones while Ford HDFX blends cam-pair Mapped Points."
+
 [[citations]]
 source = "bosch_funktionsrahmen"
 section = "BGSRM / BGMSZS / BGSRM_RL (Relative Air Charge rl Calculation, VAG MED9.1)"

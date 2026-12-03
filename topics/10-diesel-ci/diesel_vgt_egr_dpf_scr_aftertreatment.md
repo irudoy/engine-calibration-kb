@@ -30,6 +30,16 @@ type = "constrained_by"
 target = "bov_recirc_and_fi_thermal_protection"
 note = "VGT vane thermal warping (~850 C EGT) and shaft overspeed define hard operating limits."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_diesel_black_smoke_high_egt"
+note = "Stuck-open EGR, lagging VGT, or plugged DPF starve cylinders of fresh oxygen and elevate exhaust temperatures."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_boost_oscillation_overboost"
+note = "Carbon-seized VGT nozzle rings or poorly shaped N75 feedforward tables cause P0234 overboost limp and surge."
+
 [[citations]]
 source = "bosch_diesel_mgmt"
 section = "Variable Turbine Geometry (VTG), Exhaust Gas Recirculation & DPF/SCR Systems"

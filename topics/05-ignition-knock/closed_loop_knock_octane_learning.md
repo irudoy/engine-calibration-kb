@@ -30,6 +30,21 @@ type = "affects"
 target = "steady_state_lambda_targeting"
 note = "Sustained knock retard triggers protective fuel enrichment (e.g., Bosch KFFDLBTS) to cool end-gas and exhaust valves."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_knock_and_dam_drop"
+note = "Sustained knock triggers persistent FLKC/wkr retard and drops global DAM/IAM or pushes Ford OAR positive."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_hitachi_nissan_and_denso_subaru"
+note = "Denso/Subaru (IAM/DAM + FLKC/FBKC) and Hitachi/Nissan (Main vs High-Det) realize multi-layer octane learning."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_bosch_motronic_and_edc"
+note = "Bosch Motronic KLR combines per-cylinder fast retard (wkr), adaptive memory (wkra), and KFFDLBTS enrichment."
+
 [[citations]]
 source = "bosch_gasoline_mgmt"
 section = "Knock Control: Fast Per-Cylinder Retard, Recovery & Adaptive Characteristic Map"

@@ -30,6 +30,31 @@ type = "affects"
 target = "maf_alpha_n_hybrid_load"
 note = "Uncorrected injector latency or flow errors skew MAF transfer-curve scaling across low and high load."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_tip_in_lean_stumble"
+note = "Wrong dead-time or ballistic SPW nonlinearity causes lean/rich stumbles stepping out of idle pulsewidths."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_high_load_lean_out"
+note = "Uncompensated returnless differential pressure drop or IDC > 90% saturation starves high-load fueling."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_idle_hunting_and_stall"
+note = "Inaccurate dead-time or low-pulsewidth slope destabilizes idle fueling across voltage and MAP swings."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_standalone_ecus"
+note = "Standalone ECUs implement modeled flow(dP), 3D dead-time(V_bat, dP), and SPW adder tables."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_gm_vve_and_ford_hdfx"
+note = "GM uses IFR(MANVAC)+Offset+SPA while Ford uses dual High/Low Slope + Breakpoint characterization."
+
 [[citations]]
 source = "injector_dynamics_library"
 section = "Fuel Pressure Explained, Low Pulse Tech & GM/Ford Injector Characterization"

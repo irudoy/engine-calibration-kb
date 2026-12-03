@@ -30,6 +30,16 @@ type = "related_to"
 target = "oem_torque_structure_coordination"
 note = "EDC16/EDC17/MD1 adopt the same unified torque-based arbitration paradigm as Bosch Motronic gasoline ECUs."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_diesel_black_smoke_high_egt"
+note = "Weakened or defeated MAF/MAP smoke limiters permit fueling below lambda 1.15-1.20, causing black soot and high EGT."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_bosch_motronic_and_edc"
+note = "Bosch EDC15/EDC16/EDC17/MD1 enforce the Driver Wish -> Torque -> Smoke/Lambda -> IQ chain."
+
 [[citations]]
 source = "zedsuite_edc_docs"
 section = "Bosch EDC15 & EDC16 Map Architecture (Driver Wish, Torque, Smoke & Conversion Maps)"

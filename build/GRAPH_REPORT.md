@@ -4,9 +4,9 @@ Generated deterministically by `python3 tools/kb.py build`. Do not edit by hand.
 
 ## Overview
 - Domains: 15
-- Topics: 48
-- Typed edges: 191
-- Detected communities: 7
+- Topics: 66
+- Typed edges: 282
+- Detected communities: 11
 - `depends_on` DAG valid: yes
 
 ## Domain Coverage
@@ -24,46 +24,50 @@ Generated deterministically by `python3 tools/kb.py build`. Do not edit by hand.
 | `10-diesel-ci` | diesel | 5 | CI combustion and ignition delay, CRDI rail pressure, pilot/main/post injection, SOI and duration maps, Driver Wish/Torque/Smoke/IQ limiters, VGT/VNT, HP/LP EGR, DPF/DOC/SCR. |
 | `11-hybrids-hev-phev` | hev | 4 | P0-P4 and power-split architectures, ICE/e-motor torque split, moving start-stop, SOC sustaining/depleting control, catalyst and battery thermal management, regenerative braking. |
 | `12-alt-fuels` | alt-fuel, si, motorsport | 4 | Ethanol/E85 flex-fuel blending, stoichiometry and latent heat charge cooling, cold-start ethanol behavior, LPG/CNG gaseous and liquid injection, methanol, WMI and failsafe integration. |
-| `13-motorsport-features` | motorsport, si | 0 | Anti-lag (ALS), launch and rolling launch control, flat-foot/no-lift shift, pit speed limiter, traction control (slip and torque cut), map switching, fuel/spark/DBW rev limiters. |
-| `14-ecu-architectures` | si, diesel, hev, alt-fuel, motorsport | 0 | Cross-platform mapping across Standalone (MS3, MaxxECU, Link, MoTeC, ECUMaster, rusEFI, Speeduino) and OEM platforms (Bosch Motronic/EDC, Siemens MS4x, Hitachi/Nissan, Denso/Subaru, GM VVE, Ford HDFX, Saab Trionic). |
-| `15-methodology-safety` | si, diesel, hev, alt-fuel, motorsport | 0 | End-to-end calibration workflow, steady-state vs road tuning, Design of Experiments (DoE), datalog diagnostics, validation checklists, failure triage and hard safety boundaries. |
+| `13-motorsport-features` | motorsport, si | 4 | Anti-lag (ALS), launch and rolling launch control, flat-foot/no-lift shift, pit speed limiter, traction control (slip and torque cut), map switching, fuel/spark/DBW rev limiters. |
+| `14-ecu-architectures` | si, diesel, hev, alt-fuel, motorsport | 5 | Cross-platform mapping across Standalone (MS3, MaxxECU, Link, MoTeC, ECUMaster, rusEFI, Speeduino) and OEM platforms (Bosch Motronic/EDC, Siemens MS4x, Hitachi/Nissan, Denso/Subaru, GM VVE, Ford HDFX, Saab Trionic). |
+| `15-methodology-safety` | si, diesel, hev, alt-fuel, motorsport | 9 | End-to-end calibration workflow, steady-state vs road tuning, Design of Experiments (DoE), datalog diagnostics, validation checklists, failure triage and hard safety boundaries. |
 
 ## God Nodes (Central Hubs)
 | Topic ID | Domain | Kind | Degree (in/out) | PageRank | Summary |
 |---|---|---|---|---|---|
-| `mbt_vs_knock_limited_spark` | `05-ignition-knock` | `control` | 11/6 | 0.0476 | Guides ignition advance mapping between MBT and borderline knock limits, IAT/ECT/lambda/VVT spark compensations, high-RPM dwell boundaries, and per-cylinder timing trim. |
-| `steady_state_lambda_targeting` | `04-fueling-si` | `control` | 11/6 | 0.0447 | Establishes physics-based steady-state lambda targets across idle, stoichiometric cruise, NA/boosted WOT, EGT component protection, and per-cylinder fueling trim. |
-| `knock_detonation_lspi_physics` | `01-physics-combustion` | `physics` | 14/3 | 0.0391 | Distinguishes end-gas spark knock, hot-spot pre-ignition, and TGDI LSPI via Livengood-Wu autoignition kinetics, cylinder acoustic modes (Draper equation), and fuel octane sensitivity. |
-| `speed_density_ve_model` | `03-airflow-load` | `model` | 13/4 | 0.0381 | Computes cylinder air mass from MAP, displacement, VE, and blended IAT/ECT charge temperature, including manifold filling dynamics and barometric pressure corrections. |
-| `crank_cam_triggers_sync` | `02-sensors-actuators` | `sensor` | 12/2 | 0.0366 | Covers VR vs Hall crank/cam sensors, missing-tooth and OEM trigger wheel decoding, arming thresholds, phase synchronization, and mandatory timing-light base offset verification. |
-| `airflow_pressure_temp_sensors` | `02-sensors-actuators` | `sensor` | 13/1 | 0.0355 | Details operating physics, transfer curves, wiring/pull-up math, heat-soak artifacts, and dual-track safety redundancy for MAF, MAP/Baro, NTC thermistors, and TPS/PPS sensors. |
-| `injector_characterization_spw` | `04-fueling-si` | `model` | 9/4 | 0.0315 | Defines complete SI injector modeling: static mass flow, Bernoulli differential pressure compensation, voltage/pressure dead-time, nonlinear short-pulsewidth adders, and duty-cycle limits. |
-| `si_combustion_phasing_mfb50` | `01-physics-combustion` | `physics` | 10/3 | 0.0303 | Explains SI flame kernel development, turbulent burn duration, Wiebe heat release, and why placing MFB50 near 7-10 deg ATDC achieves Minimum advance for Best Torque (MBT). |
-| `wastegate_feedforward_pid_boost_control` | `08-forced-induction` | `control` | 5/6 | 0.0292 | Covers wastegate actuator mechanics, fail-safe 3-port/4-port and CO2 dome plumbing, base feedforward WGDC calibration before PID, anti-windup staging, and multi-axis boost trims. |
-| `oem_torque_structure_coordination` | `07-torque-dbw-idle` | `model` | 6/5 | 0.0291 | Maps the unified OEM torque-coordination pipeline from pedal Driver Wish through arbitrated limiters and spark/lambda efficiency cascades into slow air-path and fast spark-path actuators. |
-| `gas_exchange_volumetric_efficiency` | `01-physics-combustion` | `physics` | 10/3 | 0.0286 | Defines volumetric efficiency, intake/exhaust acoustic wave tuning, scavenging, residual gas fraction, and exhaust-to-intake pressure ratio effects on trapped cylinder air mass. |
-| `fuel_injectors_coils_actuators` | `02-sensors-actuators` | `actuator` | 6/2 | 0.0240 | Covers electrical drive physics, voltage/current profiles, duty limits, and failure modes of PFI/GDI injectors, inductive/CDI coils, DBW H-bridges, VVT OCVs, and boost/VGT solenoids. |
+| `mbt_vs_knock_limited_spark` | `05-ignition-knock` | `control` | 15/7 | 0.0437 | Guides ignition advance mapping between MBT and borderline knock limits, IAT/ECT/lambda/VVT spark compensations, high-RPM dwell boundaries, and per-cylinder timing trim. |
+| `injector_characterization_spw` | `04-fueling-si` | `model` | 14/9 | 0.0358 | Defines complete SI injector modeling: static mass flow, Bernoulli differential pressure compensation, voltage/pressure dead-time, nonlinear short-pulsewidth adders, and duty-cycle limits. |
+| `speed_density_ve_model` | `03-airflow-load` | `model` | 14/7 | 0.0337 | Computes cylinder air mass from MAP, displacement, VE, and blended IAT/ECT charge temperature, including manifold filling dynamics and barometric pressure corrections. |
+| `steady_state_lambda_targeting` | `04-fueling-si` | `control` | 11/6 | 0.0321 | Establishes physics-based steady-state lambda targets across idle, stoichiometric cruise, NA/boosted WOT, EGT component protection, and per-cylinder fueling trim. |
+| `crank_cam_triggers_sync` | `02-sensors-actuators` | `sensor` | 15/2 | 0.0316 | Covers VR vs Hall crank/cam sensors, missing-tooth and OEM trigger wheel decoding, arming thresholds, phase synchronization, and mandatory timing-light base offset verification. |
+| `wastegate_feedforward_pid_boost_control` | `08-forced-induction` | `control` | 9/8 | 0.0310 | Covers wastegate actuator mechanics, fail-safe 3-port/4-port and CO2 dome plumbing, base feedforward WGDC calibration before PID, anti-windup staging, and multi-axis boost trims. |
+| `knock_detonation_lspi_physics` | `01-physics-combustion` | `physics` | 15/3 | 0.0290 | Distinguishes end-gas spark knock, hot-spot pre-ignition, and TGDI LSPI via Livengood-Wu autoignition kinetics, cylinder acoustic modes (Draper equation), and fuel octane sensitivity. |
+| `airflow_pressure_temp_sensors` | `02-sensors-actuators` | `sensor` | 13/1 | 0.0250 | Details operating physics, transfer curves, wiring/pull-up math, heat-soak artifacts, and dual-track safety redundancy for MAF, MAP/Baro, NTC thermistors, and TPS/PPS sensors. |
+| `bov_recirc_and_fi_thermal_protection` | `08-forced-induction` | `safety` | 9/6 | 0.0245 | Defines BOV vs recirculation valve operation for surge protection and MAF integrity, alongside layered overboost, turbo overspeed, IAT, EGT, and EMP failsafe strategies. |
+| `oem_torque_structure_coordination` | `07-torque-dbw-idle` | `model` | 8/7 | 0.0240 | Maps the unified OEM torque-coordination pipeline from pedal Driver Wish through arbitrated limiters and spark/lambda efficiency cascades into slow air-path and fast spark-path actuators. |
+| `si_combustion_phasing_mfb50` | `01-physics-combustion` | `physics` | 10/3 | 0.0218 | Explains SI flame kernel development, turbulent burn duration, Wiebe heat release, and why placing MFB50 near 7-10 deg ATDC achieves Minimum advance for Best Torque (MBT). |
+| `maf_alpha_n_hybrid_load` | `03-airflow-load` | `model` | 6/8 | 0.0205 | Covers direct MAF mass-flow scaling, Alpha-N throttle-based load for ITBs and radical cams, and OEM/standalone MAF-plus-Speed-Density hybrid blending and plausibility strategies. |
 
 ## Cross-Domain Bridges
-- `mbt_vs_knock_limited_spark` (`05-ignition-knock`) -> bridges to `01-physics-combustion`, `02-sensors-actuators`, `04-fueling-si`, `06-valvetrain-vvt-vvl`, `07-torque-dbw-idle`, `08-forced-induction`, `09-closed-loop-diag`, `12-alt-fuels` (betweenness=0.1433)
-- `airflow_pressure_temp_sensors` (`02-sensors-actuators`) -> bridges to `03-airflow-load`, `04-fueling-si`, `07-torque-dbw-idle`, `08-forced-induction`, `09-closed-loop-diag`, `10-diesel-ci`, `12-alt-fuels` (betweenness=0.1077)
-- `crank_cam_triggers_sync` (`02-sensors-actuators`) -> bridges to `01-physics-combustion`, `03-airflow-load`, `04-fueling-si`, `05-ignition-knock`, `06-valvetrain-vvt-vvl`, `09-closed-loop-diag`, `10-diesel-ci` (betweenness=0.1042)
-- `oem_torque_structure_coordination` (`07-torque-dbw-idle`) -> bridges to `03-airflow-load`, `05-ignition-knock`, `08-forced-induction`, `09-closed-loop-diag`, `10-diesel-ci`, `11-hybrids-hev-phev` (betweenness=0.0742)
-- `knock_detonation_lspi_physics` (`01-physics-combustion`) -> bridges to `02-sensors-actuators`, `04-fueling-si`, `05-ignition-knock`, `06-valvetrain-vvt-vvl`, `08-forced-induction`, `12-alt-fuels` (betweenness=0.0738)
-- `steady_state_lambda_targeting` (`04-fueling-si`) -> bridges to `01-physics-combustion`, `02-sensors-actuators`, `03-airflow-load`, `05-ignition-knock`, `07-torque-dbw-idle`, `08-forced-induction`, `09-closed-loop-diag`, `12-alt-fuels` (betweenness=0.0729)
-- `speed_density_ve_model` (`03-airflow-load`) -> bridges to `01-physics-combustion`, `02-sensors-actuators`, `04-fueling-si`, `06-valvetrain-vvt-vvl`, `07-torque-dbw-idle`, `12-alt-fuels` (betweenness=0.0696)
-- `otto_atkinson_miller_cycles` (`01-physics-combustion`) -> bridges to `06-valvetrain-vvt-vvl`, `10-diesel-ci`, `11-hybrids-hev-phev` (betweenness=0.0590)
-- `si_combustion_phasing_mfb50` (`01-physics-combustion`) -> bridges to `02-sensors-actuators`, `04-fueling-si`, `05-ignition-knock`, `09-closed-loop-diag` (betweenness=0.0447)
-- `transmission_esp_torque_intervention` (`07-torque-dbw-idle`) -> bridges to `05-ignition-knock`, `11-hybrids-hev-phev` (betweenness=0.0387)
+- `mbt_vs_knock_limited_spark` (`05-ignition-knock`) -> bridges to `01-physics-combustion`, `02-sensors-actuators`, `04-fueling-si`, `06-valvetrain-vvt-vvl`, `07-torque-dbw-idle`, `08-forced-induction`, `09-closed-loop-diag`, `12-alt-fuels`, `13-motorsport-features`, `15-methodology-safety` (betweenness=0.1366)
+- `crank_cam_triggers_sync` (`02-sensors-actuators`) -> bridges to `01-physics-combustion`, `03-airflow-load`, `04-fueling-si`, `05-ignition-knock`, `06-valvetrain-vvt-vvl`, `09-closed-loop-diag`, `10-diesel-ci`, `13-motorsport-features`, `15-methodology-safety` (betweenness=0.1052)
+- `airflow_pressure_temp_sensors` (`02-sensors-actuators`) -> bridges to `03-airflow-load`, `04-fueling-si`, `07-torque-dbw-idle`, `08-forced-induction`, `09-closed-loop-diag`, `10-diesel-ci`, `12-alt-fuels` (betweenness=0.0799)
+- `injector_characterization_spw` (`04-fueling-si`) -> bridges to `02-sensors-actuators`, `03-airflow-load`, `12-alt-fuels`, `14-ecu-architectures`, `15-methodology-safety` (betweenness=0.0799)
+- `speed_density_ve_model` (`03-airflow-load`) -> bridges to `01-physics-combustion`, `02-sensors-actuators`, `04-fueling-si`, `06-valvetrain-vvt-vvl`, `07-torque-dbw-idle`, `12-alt-fuels`, `14-ecu-architectures`, `15-methodology-safety` (betweenness=0.0786)
+- `oem_torque_structure_coordination` (`07-torque-dbw-idle`) -> bridges to `03-airflow-load`, `05-ignition-knock`, `08-forced-induction`, `09-closed-loop-diag`, `10-diesel-ci`, `11-hybrids-hev-phev`, `14-ecu-architectures` (betweenness=0.0727)
+- `bov_recirc_and_fi_thermal_protection` (`08-forced-induction`) -> bridges to `02-sensors-actuators`, `03-airflow-load`, `09-closed-loop-diag`, `10-diesel-ci`, `13-motorsport-features`, `15-methodology-safety` (betweenness=0.0653)
+- `steady_state_lambda_targeting` (`04-fueling-si`) -> bridges to `01-physics-combustion`, `02-sensors-actuators`, `03-airflow-load`, `05-ignition-knock`, `07-torque-dbw-idle`, `08-forced-induction`, `09-closed-loop-diag`, `12-alt-fuels` (betweenness=0.0594)
+- `wastegate_feedforward_pid_boost_control` (`08-forced-induction`) -> bridges to `02-sensors-actuators`, `04-fueling-si`, `05-ignition-knock`, `07-torque-dbw-idle`, `12-alt-fuels`, `13-motorsport-features`, `15-methodology-safety` (betweenness=0.0574)
+- `knock_detonation_lspi_physics` (`01-physics-combustion`) -> bridges to `02-sensors-actuators`, `04-fueling-si`, `05-ignition-knock`, `06-valvetrain-vvt-vvl`, `08-forced-induction`, `12-alt-fuels`, `15-methodology-safety` (betweenness=0.0477)
 
 ## Communities
-- **Community 1** (size 11, domains: `04-fueling-si`, `12-alt-fuels`, `03-airflow-load`): `cranking_ase_wue_dfco`, `ethanol_e85_flex_fuel_blending`, `idle_speed_airflow_spark_reserve`, `injector_characterization_spw`, `lpg_cng_gaseous_liquid_injection`, `maf_alpha_n_hybrid_load`, `methanol_fuel_calibration`, `oem_vve_and_mapped_points`, `speed_density_ve_model`, `steady_state_lambda_targeting` (+1 more)
-- **Community 2** (size 8, domains: `07-torque-dbw-idle`, `08-forced-induction`, `02-sensors-actuators`): `airflow_pressure_temp_sensors`, `bov_recirc_and_fi_thermal_protection`, `electronic_throttle_dbw_control`, `obd_rationality_checks_and_limp_home`, `oem_torque_structure_coordination`, `transmission_esp_torque_intervention`, `wastegate_feedforward_pid_boost_control`, `water_methanol_injection_failsafes`
-- **Community 3** (size 8, domains: `05-ignition-knock`, `02-sensors-actuators`, `06-valvetrain-vvt-vvl`): `cam_phaser_ocv_pid_control`, `closed_loop_knock_octane_learning`, `crank_cam_triggers_sync`, `fuel_injectors_coils_actuators`, `ion_sense_and_cylinder_pressure_feedback`, `knock_detection_windowing_filtering`, `mbt_vs_knock_limited_spark`, `si_combustion_phasing_mfb50`
-- **Community 4** (size 8, domains: `01-physics-combustion`, `08-forced-induction`, `06-valvetrain-vvt-vvl`): `gas_exchange_volumetric_efficiency`, `gdi_dual_injection_timing`, `knock_detonation_lspi_physics`, `otto_atkinson_miller_cycles`, `supercharger_roots_twinscrew_centrifugal`, `turbo_compressor_turbine_maps`, `vvl_vvel_valvetronic_lift_control`, `vvt_cam_phasing_overlap_iegr`
-- **Community 5** (size 5, domains: `10-diesel-ci`): `bosch_edc_torque_smoke_iq_chain`, `crdi_rail_pressure_multi_injection`, `diesel_ci_combustion_ignition_delay`, `diesel_soi_duration_eoi_calibration`, `diesel_vgt_egr_dpf_scr_aftertreatment`
-- **Community 6** (size 4, domains: `09-closed-loop-diag`, `02-sensors-actuators`): `catalyst_egt_thermal_models`, `closed_loop_lambda_stft_ltft`, `lambda_o2_egt_knock_flex_sensors`, `misfire_detection_crank_acceleration`
-- **Community 7** (size 4, domains: `11-hybrids-hev-phev`): `hybrid_energy_management_soc_ecms`, `hybrid_ice_start_stop_catalyst_thermal`, `hybrid_topologies_p0_p4_powersplit`, `regenerative_braking_torque_blending`
+- **Community 1** (size 11, domains: `04-fueling-si`, `15-methodology-safety`, `12-alt-fuels`): `doe_and_datalog_triage_methodology`, `gdi_dual_injection_timing`, `injector_characterization_spw`, `lpg_cng_gaseous_liquid_injection`, `maf_alpha_n_hybrid_load`, `methanol_fuel_calibration`, `platform_hitachi_nissan_and_denso_subaru`, `steady_state_lambda_targeting`, `symptom_high_load_lean_out`, `symptom_tip_in_lean_stumble` (+1 more)
+- **Community 2** (size 10, domains: `13-motorsport-features`, `08-forced-induction`, `05-ignition-knock`): `anti_lag_als_state_machine_thermal`, `bov_recirc_and_fi_thermal_protection`, `closed_loop_knock_octane_learning`, `flat_foot_shift_pit_limiter_map_switch`, `launch_and_rolling_launch_control`, `mbt_vs_knock_limited_spark`, `symptom_boost_oscillation_overboost`, `symptom_knock_and_dam_drop`, `wastegate_feedforward_pid_boost_control`, `water_methanol_injection_failsafes`
+- **Community 3** (size 7, domains: `10-diesel-ci`, `02-sensors-actuators`, `15-methodology-safety`): `airflow_pressure_temp_sensors`, `bosch_edc_torque_smoke_iq_chain`, `crdi_rail_pressure_multi_injection`, `diesel_ci_combustion_ignition_delay`, `diesel_soi_duration_eoi_calibration`, `diesel_vgt_egr_dpf_scr_aftertreatment`, `symptom_diesel_black_smoke_high_egt`
+- **Community 4** (size 7, domains: `02-sensors-actuators`, `05-ignition-knock`, `06-valvetrain-vvt-vvl`): `cam_phaser_ocv_pid_control`, `crank_cam_triggers_sync`, `fuel_injectors_coils_actuators`, `ion_sense_and_cylinder_pressure_feedback`, `knock_detection_windowing_filtering`, `platform_siemens_ms4x_and_trionic`, `si_combustion_phasing_mfb50`
+- **Community 5** (size 7, domains: `01-physics-combustion`, `08-forced-induction`, `06-valvetrain-vvt-vvl`): `gas_exchange_volumetric_efficiency`, `knock_detonation_lspi_physics`, `otto_atkinson_miller_cycles`, `supercharger_roots_twinscrew_centrifugal`, `turbo_compressor_turbine_maps`, `vvl_vvel_valvetronic_lift_control`, `vvt_cam_phasing_overlap_iegr`
+- **Community 6** (size 6, domains: `04-fueling-si`, `12-alt-fuels`, `07-torque-dbw-idle`): `cranking_ase_wue_dfco`, `ethanol_e85_flex_fuel_blending`, `idle_speed_airflow_spark_reserve`, `platform_standalone_ecus`, `speed_density_ve_model`, `symptom_idle_hunting_and_stall`
+- **Community 7** (size 5, domains: `07-torque-dbw-idle`, `09-closed-loop-diag`, `13-motorsport-features`): `electronic_throttle_dbw_control`, `obd_rationality_checks_and_limp_home`, `oem_torque_structure_coordination`, `traction_control_and_rev_limiters`, `transmission_esp_torque_intervention`
+- **Community 8** (size 4, domains: `09-closed-loop-diag`, `02-sensors-actuators`): `catalyst_egt_thermal_models`, `closed_loop_lambda_stft_ltft`, `lambda_o2_egt_knock_flex_sensors`, `misfire_detection_crank_acceleration`
+- **Community 9** (size 4, domains: `11-hybrids-hev-phev`): `hybrid_energy_management_soc_ecms`, `hybrid_ice_start_stop_catalyst_thermal`, `hybrid_topologies_p0_p4_powersplit`, `regenerative_braking_torque_blending`
+- **Community 10** (size 3, domains: `14-ecu-architectures`, `03-airflow-load`): `oem_vve_and_mapped_points`, `platform_bosch_motronic_and_edc`, `platform_gm_vve_and_ford_hdfx`
+- **Community 11** (size 2, domains: `15-methodology-safety`): `calibration_workflow_dyno_vs_road`, `hard_safety_limits_and_validation_gates`
 
 ## Topological Calibration Order (`depends_on` DAG)
 1. `airflow_pressure_temp_sensors` -- Airflow, Pressure, Temperature, and Position Sensors (MAF, MAP, IAT, ECT, TPS/PPS)
@@ -75,38 +79,44 @@ Generated deterministically by `python3 tools/kb.py build`. Do not edit by hand.
 7. `fuel_injectors_coils_actuators` -- Fuel Injectors (PFI/GDI), Ignition Coils, DBW, OCV, and Boost Solenoids
 8. `cam_phaser_ocv_pid_control` -- Cam Phaser Hydraulics, OCV PWM Control, and VVT PID Calibration
 9. `electronic_throttle_dbw_control` -- Electronic Throttle Control (DBW / ETC): PID, Feedforward, and Dual-Channel Safety
-10. `hybrid_topologies_p0_p4_powersplit` -- Hybrid Powertrain Topologies: P0-P4 Parallel, Series, and Planetary Power-Split (THS/HSD)
-11. `injector_characterization_spw` -- SI Injector Characterization: Flow, Differential Pressure, Dead-Time, and Low-Pulsewidth Nonlinearity
-12. `ion_sense_and_cylinder_pressure_feedback` -- Spark-Plug Ionization Sensing (Trionic) and In-Cylinder Pressure Feedback
-13. `lambda_o2_egt_knock_flex_sensors` -- Wideband/Narrowband O2, EGT, Piezo Knock, and Flex-Fuel Sensors
-14. `knock_detection_windowing_filtering` -- Knock Detection: Acoustic Bandpass Filtering, Crank Windowing, and Noise Floor
-15. `maf_alpha_n_hybrid_load` -- MAF, Alpha-N, and Hybrid Airflow Load Estimation
-16. `si_combustion_phasing_mfb50` -- SI Combustion Phasing, Flame Propagation, and MFB50
-17. `misfire_detection_crank_acceleration` -- Misfire Detection via Crankshaft Angular Acceleration and Diagnostic Filtering
-18. `speed_density_ve_model` -- Speed Density, Volumetric Efficiency, and Charge Temperature Modeling
-19. `cranking_ase_wue_dfco` -- Cranking, Afterstart Enrichment (ASE), Warm-Up Enrichment (WUE), and DFCO
-20. `oem_vve_and_mapped_points` -- OEM Airflow Models: Bosch Relative Charge (rl), GM Virtual VE (VVE), and Ford HDFX Mapped Points
-21. `steady_state_lambda_targeting` -- Steady-State Lambda Targeting, Component Protection, and Per-Cylinder Trim
-22. `gdi_dual_injection_timing` -- Injection Timing (EOI/SOI), Gasoline Direct Injection (GDI), and Dual PFI+GDI Staging
-23. `turbo_compressor_turbine_maps` -- Turbocharger Compressor & Turbine Maps, Intercooling, and Exhaust Energy
-24. `diesel_vgt_egr_dpf_scr_aftertreatment` -- Diesel Air & Aftertreatment Control: VGT/VNT, HP/LP EGR, DOC, DPF Regeneration, and SCR
-25. `vvt_cam_phasing_overlap_iegr` -- Variable Valve Timing (VVT): Cam Phasing, Overlap, Scavenging, and Internal EGR
-26. `mbt_vs_knock_limited_spark` -- Ignition Timing Calibration: MBT vs Knock-Limited Spark, Compensations, and Per-Cylinder Trim
-27. `catalyst_egt_thermal_models` -- Exhaust Gas Temperature (EGT) and Three-Way Catalyst Thermal Models
-28. `closed_loop_knock_octane_learning` -- Closed-Loop Knock Control, Retard/Recovery, and Adaptive Octane Learning (DAM/IAM/KLR)
-29. `ethanol_e85_flex_fuel_blending` -- Ethanol / E85 Chemistry, Flex-Fuel Blending, MBT Spark Trap, and Cold-Start Compensation
-30. `idle_speed_airflow_spark_reserve` -- Idle Speed Control: Airflow Base Position, Spark Torque Reserve, and Load Feedforwards
-31. `lpg_cng_gaseous_liquid_injection` -- LPG (Autogas) and CNG (Methane) Gaseous vs Liquid Injection Calibration
-32. `methanol_fuel_calibration` -- Pure Methanol (M100) Fuel Calibration: Extreme Latent Heat, Fuel Volume, and Safety
-33. `oem_torque_structure_coordination` -- OEM Torque-Based ECU Structure: Driver Wish, Limiters, Efficiency Cascade, and Air/Spark Paths
-34. `hybrid_energy_management_soc_ecms` -- Hybrid Energy Management: Two-Layer Control, SOC Windows (CD/CS), OOL, and ECMS
-35. `hybrid_ice_start_stop_catalyst_thermal` -- Hybrid Moving ICE Start-Stop, Driveline NVH Matching, and Catalyst/Battery Thermal Control
-36. `obd_rationality_checks_and_limp_home` -- OBD-II / UDS Sensor Rationality Checks, Plausibility Monitors, and Limp-Home Strategies
-37. `regenerative_braking_torque_blending` -- Regenerative Braking Torque Blending, Battery Charge Limits, and Stability Integration
-38. `transmission_esp_torque_intervention` -- Transmission (AT/DCT) and Stability Control (ESP/TCS) Torque Intervention
-39. `vvl_vvel_valvetronic_lift_control` -- Variable Valve Lift & Event Control (VTEC, AVS, MIVEC, VVEL, Valvetronic, MultiAir)
-40. `wall_wetting_transient_fuel` -- Transient Fueling & Wall-Wetting Fuel Film Models (Aquino X-tau / EAE)
-41. `closed_loop_lambda_stft_ltft` -- Closed-Loop Lambda Control: STFT/LTFT Adaptation and Exhaust Transport Delay
-42. `wastegate_feedforward_pid_boost_control` -- Wastegate Boost Control: Feedforward WGDC, Closed-Loop PID, and Solenoid Plumbing
-43. `bov_recirc_and_fi_thermal_protection` -- Blow-Off/Recirculation Valves, Surge Mitigation, and Forced-Induction Thermal/Overspeed Protection
-44. `water_methanol_injection_failsafes` -- Water-Methanol Injection (WMI): Mix Ratios, Nozzle Physics, and Mandatory Failsafe Integration
+10. `hard_safety_limits_and_validation_gates` -- Hard Safety Limits, Engine Protection Cutoffs, and Pre-Release Validation Gates
+11. `calibration_workflow_dyno_vs_road` -- End-to-End Engine Calibration Workflow: Steady-State Dyno vs Road Tuning
+12. `hybrid_topologies_p0_p4_powersplit` -- Hybrid Powertrain Topologies: P0-P4 Parallel, Series, and Planetary Power-Split (THS/HSD)
+13. `injector_characterization_spw` -- SI Injector Characterization: Flow, Differential Pressure, Dead-Time, and Low-Pulsewidth Nonlinearity
+14. `ion_sense_and_cylinder_pressure_feedback` -- Spark-Plug Ionization Sensing (Trionic) and In-Cylinder Pressure Feedback
+15. `lambda_o2_egt_knock_flex_sensors` -- Wideband/Narrowband O2, EGT, Piezo Knock, and Flex-Fuel Sensors
+16. `knock_detection_windowing_filtering` -- Knock Detection: Acoustic Bandpass Filtering, Crank Windowing, and Noise Floor
+17. `maf_alpha_n_hybrid_load` -- MAF, Alpha-N, and Hybrid Airflow Load Estimation
+18. `si_combustion_phasing_mfb50` -- SI Combustion Phasing, Flame Propagation, and MFB50
+19. `misfire_detection_crank_acceleration` -- Misfire Detection via Crankshaft Angular Acceleration and Diagnostic Filtering
+20. `speed_density_ve_model` -- Speed Density, Volumetric Efficiency, and Charge Temperature Modeling
+21. `cranking_ase_wue_dfco` -- Cranking, Afterstart Enrichment (ASE), Warm-Up Enrichment (WUE), and DFCO
+22. `oem_vve_and_mapped_points` -- OEM Airflow Models: Bosch Relative Charge (rl), GM Virtual VE (VVE), and Ford HDFX Mapped Points
+23. `steady_state_lambda_targeting` -- Steady-State Lambda Targeting, Component Protection, and Per-Cylinder Trim
+24. `gdi_dual_injection_timing` -- Injection Timing (EOI/SOI), Gasoline Direct Injection (GDI), and Dual PFI+GDI Staging
+25. `turbo_compressor_turbine_maps` -- Turbocharger Compressor & Turbine Maps, Intercooling, and Exhaust Energy
+26. `diesel_vgt_egr_dpf_scr_aftertreatment` -- Diesel Air & Aftertreatment Control: VGT/VNT, HP/LP EGR, DOC, DPF Regeneration, and SCR
+27. `vvt_cam_phasing_overlap_iegr` -- Variable Valve Timing (VVT): Cam Phasing, Overlap, Scavenging, and Internal EGR
+28. `mbt_vs_knock_limited_spark` -- Ignition Timing Calibration: MBT vs Knock-Limited Spark, Compensations, and Per-Cylinder Trim
+29. `catalyst_egt_thermal_models` -- Exhaust Gas Temperature (EGT) and Three-Way Catalyst Thermal Models
+30. `closed_loop_knock_octane_learning` -- Closed-Loop Knock Control, Retard/Recovery, and Adaptive Octane Learning (DAM/IAM/KLR)
+31. `ethanol_e85_flex_fuel_blending` -- Ethanol / E85 Chemistry, Flex-Fuel Blending, MBT Spark Trap, and Cold-Start Compensation
+32. `idle_speed_airflow_spark_reserve` -- Idle Speed Control: Airflow Base Position, Spark Torque Reserve, and Load Feedforwards
+33. `lpg_cng_gaseous_liquid_injection` -- LPG (Autogas) and CNG (Methane) Gaseous vs Liquid Injection Calibration
+34. `methanol_fuel_calibration` -- Pure Methanol (M100) Fuel Calibration: Extreme Latent Heat, Fuel Volume, and Safety
+35. `oem_torque_structure_coordination` -- OEM Torque-Based ECU Structure: Driver Wish, Limiters, Efficiency Cascade, and Air/Spark Paths
+36. `hybrid_energy_management_soc_ecms` -- Hybrid Energy Management: Two-Layer Control, SOC Windows (CD/CS), OOL, and ECMS
+37. `hybrid_ice_start_stop_catalyst_thermal` -- Hybrid Moving ICE Start-Stop, Driveline NVH Matching, and Catalyst/Battery Thermal Control
+38. `obd_rationality_checks_and_limp_home` -- OBD-II / UDS Sensor Rationality Checks, Plausibility Monitors, and Limp-Home Strategies
+39. `regenerative_braking_torque_blending` -- Regenerative Braking Torque Blending, Battery Charge Limits, and Stability Integration
+40. `transmission_esp_torque_intervention` -- Transmission (AT/DCT) and Stability Control (ESP/TCS) Torque Intervention
+41. `traction_control_and_rev_limiters` -- Motorsport Traction Control (Staged Torque Cut) and Rev Limiter Strategies
+42. `vvl_vvel_valvetronic_lift_control` -- Variable Valve Lift & Event Control (VTEC, AVS, MIVEC, VVEL, Valvetronic, MultiAir)
+43. `wall_wetting_transient_fuel` -- Transient Fueling & Wall-Wetting Fuel Film Models (Aquino X-tau / EAE)
+44. `closed_loop_lambda_stft_ltft` -- Closed-Loop Lambda Control: STFT/LTFT Adaptation and Exhaust Transport Delay
+45. `wastegate_feedforward_pid_boost_control` -- Wastegate Boost Control: Feedforward WGDC, Closed-Loop PID, and Solenoid Plumbing
+46. `bov_recirc_and_fi_thermal_protection` -- Blow-Off/Recirculation Valves, Surge Mitigation, and Forced-Induction Thermal/Overspeed Protection
+47. `anti_lag_als_state_machine_thermal` -- Anti-Lag System (ALS): State Machine, Air Bypass, Retard/Cut Phasing, and Thermal Ceilings
+48. `flat_foot_shift_pit_limiter_map_switch` -- Flat-Foot Shift (FFS / NLS), Pit Speed Limiter, and Multi-Mode Map Switching
+49. `launch_and_rolling_launch_control` -- Static Launch Control (2-Step) and Rolling Launch (Boost-Building) Control
+50. `water_methanol_injection_failsafes` -- Water-Methanol Injection (WMI): Mix Ratios, Nozzle Physics, and Mandatory Failsafe Integration

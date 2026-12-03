@@ -35,6 +35,16 @@ type = "affects"
 target = "gas_exchange_volumetric_efficiency"
 note = "Injecting inside the cylinder after IVC/EVC eliminates port air displacement and permits pure-air turbo scavenging."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_high_load_lean_out"
+note = "HPFP rail pressure drop or GDI crank-angle window overrun causes severe high-RPM WOT lean-out."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_knock_and_dam_drop"
+note = "Improper early GDI SOI liner wetting or late compression EOI promotes LSPI and detonation."
+
 [[citations]]
 source = "bosch_gasoline_mgmt"
 section = "Gasoline Direct Injection (DI-Motronic: Homogeneous, Stratified & Multi-Injection)"

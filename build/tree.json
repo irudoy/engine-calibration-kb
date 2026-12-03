@@ -1103,8 +1103,83 @@
         "si"
       ],
       "summary": "Anti-lag (ALS), launch and rolling launch control, flat-foot/no-lift shift, pit speed limiter, traction control (slip and torque cut), map switching, fuel/spark/DBW rev limiters.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 4,
+      "topics": [
+        {
+          "id": "anti_lag_als_state_machine_thermal",
+          "title": "Anti-Lag System (ALS): State Machine, Air Bypass, Retard/Cut Phasing, and Thermal Ceilings",
+          "kind": "control",
+          "profiles": [
+            "motorsport",
+            "si"
+          ],
+          "summary_l0": "Covers turbo anti-lag state machines (air bypass/DBW opening, extreme spark retard -20 to -40 deg ATDC, cyclic ignition cut, enrichment) and strict EGT, ECT, and timeout hardware limits.",
+          "path": "topics/13-motorsport-features/anti_lag_als_state_machine_thermal.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "flat_foot_shift_pit_limiter_map_switch",
+          "title": "Flat-Foot Shift (FFS / NLS), Pit Speed Limiter, and Multi-Mode Map Switching",
+          "kind": "control",
+          "profiles": [
+            "motorsport",
+            "si"
+          ],
+          "summary_l0": "Covers flat-foot / sequential gear-cut shifting (clutch switch & strain-gauge load cells), closed-loop pit speed limiters, and multi-mode calibration map switching.",
+          "path": "topics/13-motorsport-features/flat_foot_shift_pit_limiter_map_switch.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "launch_and_rolling_launch_control",
+          "title": "Static Launch Control (2-Step) and Rolling Launch (Boost-Building) Control",
+          "kind": "control",
+          "profiles": [
+            "motorsport",
+            "si"
+          ],
+          "summary_l0": "Covers static 2-step launch and rolling launch control: clutch/transbrake/speed arming, retarded-spark boost building, soft/hard cut bands, and post-launch torque/boost ramp-out.",
+          "path": "topics/13-motorsport-features/launch_and_rolling_launch_control.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "traction_control_and_rev_limiters",
+          "title": "Motorsport Traction Control (Staged Torque Cut) and Rev Limiter Strategies",
+          "kind": "control",
+          "profiles": [
+            "motorsport",
+            "si",
+            "diesel",
+            "hev"
+          ],
+          "summary_l0": "Covers slip-based motorsport traction control (staged spark retard -> cylinder cut -> DBW reduction) and fuel, ignition, and DBW rev-limiter design for valvetrain and catalyst protection.",
+          "path": "topics/13-motorsport-features/traction_control_and_rev_limiters.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "14-ecu-architectures",
@@ -1117,8 +1192,105 @@
         "motorsport"
       ],
       "summary": "Cross-platform mapping across Standalone (MS3, MaxxECU, Link, MoTeC, ECUMaster, rusEFI, Speeduino) and OEM platforms (Bosch Motronic/EDC, Siemens MS4x, Hitachi/Nissan, Denso/Subaru, GM VVE, Ford HDFX, Saab Trionic).",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 5,
+      "topics": [
+        {
+          "id": "platform_bosch_motronic_and_edc",
+          "title": "Bosch OEM Architectures: Motronic (ME7, MED9, MED17, MG1) and Diesel EDC (EDC15, EDC16, EDC17, MD1)",
+          "kind": "platform",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "motorsport"
+          ],
+          "summary_l0": "Maps Bosch gasoline Motronic (ME7 -> MED9 -> MED17 -> MG1) and diesel EDC (EDC15 -> EDC16 -> EDC17 -> MD1) functional modules, German map mnemonics, torque pipelines, and safety monitors.",
+          "path": "topics/14-ecu-architectures/platform_bosch_motronic_and_edc.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "platform_gm_vve_and_ford_hdfx",
+          "title": "North American OEM Platforms: GM Gen III/IV/V (VVE & Dynamic Airflow) and Ford Copperhead/MG1 (HDFX Mapped Points)",
+          "kind": "platform",
+          "profiles": [
+            "si",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Details GM Gen III/IV/V (Dynamic Airflow, polynomial VVE zones, returnless IFR vs MANVAC, airflow scaling) and Ford Copperhead/EcoBoost/MG1 (HDFX cam-blended Mapped Points, MBT/Borderline spark).",
+          "path": "topics/14-ecu-architectures/platform_gm_vve_and_ford_hdfx.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "platform_hitachi_nissan_and_denso_subaru",
+          "title": "Japanese OEM Platforms: Hitachi/Nissan (VQ/VR/QR) and Denso/Subaru (EJ/FA)",
+          "kind": "platform",
+          "profiles": [
+            "si",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Contrasts Hitachi/Nissan (SH7058/SH7059, MAF -> TP/BFS, K-multiplier, VTC/VVEL, High/Low Det) and Denso/Subaru (g/rev load, IAM/DAM/FLKC knock, AVCS, MAF/SD blending) architectures.",
+          "path": "topics/14-ecu-architectures/platform_hitachi_nissan_and_denso_subaru.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "platform_siemens_ms4x_and_trionic",
+          "title": "European OEM Platforms: Siemens/Continental BMW MS4x (MS41-MS45) and Saab Trionic (T5, T7, T8)",
+          "kind": "platform",
+          "profiles": [
+            "si",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Summarizes Siemens/Continental BMW MS41-MS45 (MAF/load, VANOS cam maps, torque structure, custom patches) and Saab Trionic T5/T7/T8 (airmass torque control, BioPower flex, spark-plug ionization).",
+          "path": "topics/14-ecu-architectures/platform_siemens_ms4x_and_trionic.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "platform_standalone_ecus",
+          "title": "Standalone & Motorsport ECU Architectures: MoTeC, Link, Emtron, Haltech, MaxxECU, ECUMaster, FuelTech, Syvecs, MS3, rusEFI, Speeduino",
+          "kind": "platform",
+          "profiles": [
+            "si",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Cross-platform architecture reference comparing modern motorsport and open-source standalone ECUs across fuel models, trigger decoding, DBW/VVT/GDI hardware, CAN, and motorsport features.",
+          "path": "topics/14-ecu-architectures/platform_standalone_ecus.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "15-methodology-safety",
@@ -1131,8 +1303,180 @@
         "motorsport"
       ],
       "summary": "End-to-end calibration workflow, steady-state vs road tuning, Design of Experiments (DoE), datalog diagnostics, validation checklists, failure triage and hard safety boundaries.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 9,
+      "topics": [
+        {
+          "id": "calibration_workflow_dyno_vs_road",
+          "title": "End-to-End Engine Calibration Workflow: Steady-State Dyno vs Road Tuning",
+          "kind": "procedure",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Establishes the disciplined 10-stage calibration sequence from mechanical pre-checks and steady-state load-bearing dyno mapping to real-world road, cold-start, and thermal validation.",
+          "path": "topics/15-methodology-safety/calibration_workflow_dyno_vs_road.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "doe_and_datalog_triage_methodology",
+          "title": "Design of Experiments (DoE) and Systematic Datalog Triage Methodology",
+          "kind": "procedure",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers Design of Experiments (DoE) for high-dimensional VVT/boost/spark optimization and disciplined datalog triage: sample-rate minimums, delay alignment, steady-state filtering, and root-cause isolation.",
+          "path": "topics/15-methodology-safety/doe_and_datalog_triage_methodology.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "hard_safety_limits_and_validation_gates",
+          "title": "Hard Safety Limits, Engine Protection Cutoffs, and Pre-Release Validation Gates",
+          "kind": "safety",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Consolidates mandatory non-negotiable mechanical, thermal, fueling, and firmware safety ceilings plus pre-flash and post-calibration validation gates across SI, diesel, HEV, and motorsport engines.",
+          "path": "topics/15-methodology-safety/hard_safety_limits_and_validation_gates.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "symptom_boost_oscillation_overboost",
+          "title": "Symptom: Boost Oscillation (Surge/Waves), Overboost Spike, and High-RPM Boost Creep",
+          "kind": "symptom",
+          "profiles": [
+            "si",
+            "diesel",
+            "motorsport"
+          ],
+          "summary_l0": "Diagnostic playbook separating mechanical wastegate/VGT faults (boost creep, leaks, stuck vanes, bad plumbing) from feedforward WGDC errors, spool-stage overshoot, and PID windup.",
+          "path": "topics/15-methodology-safety/symptom_boost_oscillation_overboost.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        },
+        {
+          "id": "symptom_diesel_black_smoke_high_egt",
+          "title": "Symptom: Diesel Excessive Black Smoke (Soot), High EGT, and Rapid DPF Plugging",
+          "kind": "symptom",
+          "profiles": [
+            "diesel"
+          ],
+          "summary_l0": "Diagnostic playbook for diesel black smoke, runaway pre-turbine EGT (> 850 C), and frequent DPF regens, isolating boost/EGR air deficits, defeated smoke limiters, and late EOI.",
+          "path": "topics/15-methodology-safety/symptom_diesel_black_smoke_high_egt.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        },
+        {
+          "id": "symptom_high_load_lean_out",
+          "title": "Symptom: Unexpected High-Load / WOT Lean-Out Under Power",
+          "kind": "symptom",
+          "profiles": [
+            "si",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Emergency diagnostic playbook for unexpected high-load/WOT lean-out, prioritizing fuel-pressure/HPFP collapse, injector duty saturation, MAF/MAP clipping, and unmetered air leaks.",
+          "path": "topics/15-methodology-safety/symptom_high_load_lean_out.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        },
+        {
+          "id": "symptom_idle_hunting_and_stall",
+          "title": "Symptom: Idle RPM Hunting, Surge, Hanging Idle, and Clutch-In Decel Stall",
+          "kind": "symptom",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Diagnostic playbook for idle oscillation/hunting, decel clutch-in stalling, and hanging RPM, separating vacuum leaks and VE/O2 slope loops from air-PID vs spark-reserve and DFCO/dashpot faults.",
+          "path": "topics/15-methodology-safety/symptom_idle_hunting_and_stall.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        },
+        {
+          "id": "symptom_knock_and_dam_drop",
+          "title": "Symptom: Persistent Knock Retard, Detonation, and Dropping Octane Multiplier (DAM/IAM/OAR)",
+          "kind": "symptom",
+          "profiles": [
+            "si",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Diagnostic triage for repeated knock retard and dropping IAM/DAM/OAR multipliers, cleanly separating real end-gas knock, oil/PCV contamination, hot IAT, and mechanical false knock.",
+          "path": "topics/15-methodology-safety/symptom_knock_and_dam_drop.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        },
+        {
+          "id": "symptom_tip_in_lean_stumble",
+          "title": "Symptom: Tip-In Lean Spike, Throttle Hesitation, and Transient Stumble",
+          "kind": "symptom",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Diagnostic playbook for throttle tip-in hesitation, transient lean spikes, and intake pops, separating steady-state VE/injector errors from wall-wetting (X-tau), async dTPS, and rich-misfire traps.",
+          "path": "topics/15-methodology-safety/symptom_tip_in_lean_stumble.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Observable Datalog Signatures",
+            "Ranked Root Causes & Isolation Checks",
+            "Corrective Actions & Safety Checks"
+          ]
+        }
+      ]
     }
   ]
 }

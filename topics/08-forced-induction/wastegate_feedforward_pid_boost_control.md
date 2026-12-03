@@ -40,6 +40,16 @@ type = "affects"
 target = "turbo_compressor_turbine_maps"
 note = "Commanded boost pressure ratio and flow rate determine where the turbocharger operates relative to surge and choke limits."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_boost_oscillation_overboost"
+note = "Uncalibrated base WGDC, late spool-stage handoff, or unchecked PID windup produces boost spikes and waves."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_knock_and_dam_drop"
+note = "Transient spool overboost spikes raise cylinder pressure past calibrated spark knock margins."
+
 [[citations]]
 source = "maxxecu_webhelp"
 section = "advanced-boost_control_closed_loop.html (Closed-Loop Boost & Wastegate Dome Control)"

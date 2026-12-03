@@ -30,6 +30,26 @@ type = "tradeoff_with"
 target = "speed_density_ve_model"
 note = "MAF self-compensates for mechanical VE changes and altitude but is vulnerable to intake leaks, turbulence, and voltage saturation."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_high_load_lean_out"
+note = "MAF voltage saturation (~4.8-5.0 V) caps metered airflow while actual engine air mass continues rising."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_idle_hunting_and_stall"
+note = "Unmetered intake leaks or VTA BOV venting downstream of draw-through MAF cause idle surge and lift-off stalls."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_hitachi_nissan_and_denso_subaru"
+note = "Hitachi/Nissan (MAF -> BFS/TP) and Denso/Subaru (MAF -> g/rev + SD blend) anchor load on hot-film MAF scaling."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_siemens_ms4x_and_trionic"
+note = "Siemens MS41-MS45 pair HFM MAF primary load with a secondary Alpha-N throttle substitute model."
+
 [[citations]]
 source = "uprev_manuals"
 section = "UpRev Nissan Tuning Guide Rev2 (MAF Table & K-Fuel Multiplier, pp. 9-14)"

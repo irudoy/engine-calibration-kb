@@ -35,6 +35,11 @@ type = "related_to"
 target = "cranking_ase_wue_dfco"
 note = "Cold-start high idle, ASE decay, and DFCO resume RPM must hand off cleanly into closed-loop idle."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_idle_hunting_and_stall"
+note = "Aggressive air-path PID fighting spark reserve, missing dashpot, or zero spark torque reserve causes hunting and stalls."
+
 [[citations]]
 source = "guzzella_onder_ice"
 section = "Sec. 4.3: Idle Speed Control (Air Path + Ignition Torque Reserve)"

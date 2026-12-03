@@ -35,6 +35,16 @@ type = "affects"
 target = "wastegate_feedforward_pid_boost_control"
 note = "In torque-based turbo ECUs, desired air-path torque converts directly into target cylinder load (rlsol) and boost pressure (pssol)."
 
+[[edges]]
+type = "implemented_by"
+target = "platform_bosch_motronic_and_edc"
+note = "Bosch ME7/MED9/MED17/MG1 execute the canonical KFMIRL/KFMIOP/KFZWOP torque coordinator."
+
+[[edges]]
+type = "implemented_by"
+target = "platform_gm_vve_and_ford_hdfx"
+note = "GM Virtual Torque and Ford HDFX Forward/Inverse Torque coordinate DBW, boost, and automatic TCUs."
+
 [[citations]]
 source = "bosch_funktionsrahmen"
 section = "MDFAW / MDKOL / MDVER / MDZUL (Torque Coordinator & Efficiency Cascade, VAG MED9.1)"

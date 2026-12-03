@@ -30,6 +30,11 @@ type = "affects"
 target = "diesel_vgt_egr_dpf_scr_aftertreatment"
 note = "Late EOI raises exhaust temperature sharply, threatening VGT vanes and elevating soot load on the DPF."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_diesel_black_smoke_high_egt"
+note = "Inflating duration without advancing SOI pushes EOI past 25-30 deg ATDC, driving heavy soot and extreme pre-turbine EGT."
+
 [[citations]]
 source = "edc15_eoi_docs"
 section = "EDC15 EOI Calculation & SOI/Duration Physics (README.md)"

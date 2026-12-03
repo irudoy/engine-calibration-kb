@@ -40,6 +40,11 @@ type = "constrained_by"
 target = "knock_detonation_lspi_physics"
 note = "High-load spark advance on pump gasoline is normally bounded by end-gas knock onset rather than MBT."
 
+[[edges]]
+type = "causes_symptom"
+target = "symptom_knock_and_dam_drop"
+note = "Excessive base spark advance, unsmoothed part-throttle timing shelves, or weak IAT retard trigger detonation."
+
 [[citations]]
 source = "banish_engine_mgmt"
 section = "Ignition Timing Calibration & Dyno MBT Sweeps"
