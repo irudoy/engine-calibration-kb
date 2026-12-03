@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 import kb  # noqa: E402
+import refs  # noqa: E402
 
 
 def _write_fixture_kb(root: Path) -> None:
@@ -202,6 +203,80 @@ class GraphEngineTests(unittest.TestCase):
             joined = "\n".join(errors)
             self.assertIn("depends_on cycle detected", joined)
             self.assertIn("dangling edge target 'nonexistent_node'", joined)
+
+
+class RefsManagerTests(unittest.TestCase):
+    def test_html_to_text_and_lockfile_roundtrip(self) -> None:
+        html = (
+            "<html><head><style>body{color:red}</style><script>alert(1)</script></head>"
+            "<body><nav>Menu</nav><h1>Wall Wetting</h1><p>Film mass balance X and tau.</p></body></html>"
+        )
+        txt = refs.html_to_text(html)
+        self.assertIn("# Wall Wetting", txt)
+        self.assertIn("Film mass balance X and tau.", txt)
+        self.assertNotIn("alert(1)", txt)
+        self.assertNotIn("Menu", txt)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sample_lock = {
+                "ms3_tunerstudio_ref": {
+                    "fetch_type": "pdf",
+                    "status": "fetched",
+                    "fetched_at": "2026-12-03T00:00:00Z",
+                    "raw_files": 1,
+                    "text_files": 1,
+                    "text_bytes": 12345,
+                    "sha256": "abc123",
+                    "urls": ["https://example.com/a.pdf"],
+                }
+            }
+            refs.save_lockfile(root, sample_lock)
+            reloaded = refs.load_lockfile(root)
+            self.assertEqual(reloaded["ms3_tunerstudio_ref"]["sha256"], "abc123")
+            self.assertEqual(reloaded["ms3_tunerstudio_ref"]["urls"], ["https://example.com/a.pdf"])
+
+    def test_manual_local_extraction_status_and_raw_search(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            local_dir = root / "raw" / "local" / "heywood_ice_fundamentals"
+            local_dir.mkdir(parents=True)
+            (local_dir / "ch9-knock.md").write_text(
+                "# Knock\nAutoignition of end-gas ahead of flame front.\n",
+                encoding="utf-8",
+            )
+            sources = {
+                "heywood_ice_fundamentals": {
+                    "access": "reference-book",
+                    "fetch_type": "manual-local",
+                    "url": "https://example.com/",
+                }
+            }
+            entry = refs.fetch_source(root, "heywood_ice_fundamentals", sources["heywood_ice_fundamentals"])
+            self.assertEqual(entry["status"], "local-present")
+            self.assertEqual(entry["text_files"], 1)
+            refs.save_lockfile(root, {"heywood_ice_fundamentals": entry})
+
+            st = refs.refs_status(root, sources)
+            self.assertEqual(st[0]["cache_state"], "local-present")
+
+            hits = refs.search_raw_texts(root, "autoignition end-gas")
+            self.assertEqual(len(hits), 1)
+            self.assertEqual(hits[0]["source_id"], "heywood_ice_fundamentals")
+            self.assertEqual(hits[0]["line"], 2)
+
+    def test_check_validates_citations(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_fixture_kb(root)
+            ve_path = root / "topics/03-airflow-load/ve-airflow-model.md"
+            text = ve_path.read_text(encoding="utf-8")
+            bad_cit = (
+                '\n[[citations]]\nsource = "nonexistent_src"\nsection = "Ch 1"\nfact = "Test"\n+++'
+            )
+            ve_path.write_text(text.replace("\n+++", bad_cit, 1), encoding="utf-8")
+            errors = kb.check_kb(root, require_fresh_build=False)
+            self.assertTrue(any("citation references unknown source 'nonexistent_src'" in e for e in errors))
 
 
 if __name__ == "__main__":

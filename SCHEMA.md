@@ -8,7 +8,8 @@ This file defines the canonical authoring contract, node taxonomy, edge ontology
 |---|---|---|---|
 | Layer 0 (Bootstrap) | `bootstrap/` | Hand-authored | Compact startup context loaded at the start of a calibration task (core invariants + ECU taxonomy + quick formulas + profile overlays). |
 | Layer 1 (Topics) | `topics/<domain>/<slug>.md` | Hand-authored | Canonical technical articles with structured TOML frontmatter, explicit typed graph edges, L1 summary block, and full L2 technical content. |
-| Metadata | `domains.toml`, `sources.toml` | Hand-authored | Canonical domain registry and provenance registry for all cited external sources. |
+| Metadata | `domains.toml`, `sources.toml`, `sources.lock.toml` | Hand-authored + lockfile | Canonical domain registry, open-source provenance catalog, and reproducible fetch lockfile (`sha256`, timestamps, file counts). |
+| Local Reference Cache | `raw/` (gitignored) | Fetched (`tools/kb.py refs fetch`) | Locally cached open PDFs, HTML pages, shallow git clones, optional user-supplied `raw/local/<id>/` books, and extracted plain text in `raw/_text/<id>/`. |
 | Compiled Artifacts | `build/` | Generated (`tools/kb.py build`) | Deterministic `graph.json`, `GRAPH_REPORT.md`, `tree.json`, and ephemeral `index.sqlite` (FTS5). Never edit `build/` by hand. |
 
 ## 2. Topic Frontmatter Format
@@ -63,6 +64,7 @@ note = "Insufficient film-deposition compensation causes immediate lean excursio
 * `updated` (string): ISO date `YYYY-MM-DD`.
 * `summary_l0` (string): Single-sentence L0 summary (<= 220 characters) used for routing and `tree.json`.
 * `edges` (optional array of tables `[[edges]]`): Each entry has `type`, `target` (existing topic `id`), and `note` (concise mechanistic explanation).
+* `citations` (optional array of tables `[[citations]]`): Pinpoint provenance entries linking key equations or claims to exact sections/pages in fetched sources: `{ source = "<source_id>", section = "Section/Page", fact = "Short verified claim" }`. Every `citations[].source` must exist in `sources.toml`.
 
 ## 3. Typed Edge Ontology
 

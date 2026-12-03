@@ -65,6 +65,12 @@ python3 tools/kb.py diagnose "lean spike"
 # List domains, coverage, or source provenance
 python3 tools/kb.py list
 python3 tools/kb.py sources
+
+# Manage local raw/ reference cache (gitignored) and sources.lock.toml (tracked)
+python3 tools/kb.py refs status
+python3 tools/kb.py refs verify
+python3 tools/kb.py refs fetch
+python3 tools/kb.py refs search "wall wetting"
 ```
 
 ## Manual Agent Integration

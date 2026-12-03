@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import refs as refs_mod
+
 VALID_KINDS = frozenset(
     {
         "physics",
@@ -77,6 +79,13 @@ class Edge:
     note: str
 
 
+@dataclass(frozen=True)
+class Citation:
+    source: str
+    section: str
+    fact: str
+
+
 @dataclass
 class Topic:
     id: str
@@ -94,6 +103,7 @@ class Topic:
     l1_body: str
     full_body: str
     headings: list[str] = field(default_factory=list)
+    citations: list[Citation] = field(default_factory=list)
 
 
 def default_repo_root() -> Path:
@@ -180,6 +190,19 @@ def parse_topic_file(path: Path, root: Path) -> Topic:
                     )
                 )
 
+    raw_citations = meta.get("citations", [])
+    citations: list[Citation] = []
+    if isinstance(raw_citations, list):
+        for item in raw_citations:
+            if isinstance(item, dict):
+                citations.append(
+                    Citation(
+                        source=str(item.get("source", "")).strip(),
+                        section=str(item.get("section", "")).strip(),
+                        fact=str(item.get("fact", "")).strip(),
+                    )
+                )
+
     return Topic(
         id=topic_id,
         title=str(meta.get("title", "")).strip(),
@@ -196,6 +219,7 @@ def parse_topic_file(path: Path, root: Path) -> Topic:
         l1_body=l1_body,
         full_body=body,
         headings=headings,
+        citations=citations,
     )
 
 
@@ -1177,6 +1201,11 @@ def check_kb(root: Path, require_fresh_build: bool = True) -> list[str]:
                 for sid in t.sources:
                     if sid not in source_ids:
                         errors.append(f"{rel_path}: unknown source id '{sid}'")
+            for cit in t.citations:
+                if cit.source not in source_ids:
+                    errors.append(f"{rel_path}: citation references unknown source '{cit.source}'")
+                if not cit.section or not cit.fact:
+                    errors.append(f"{rel_path}: citation for '{cit.source}' must include section and fact")
             if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", t.updated):
                 errors.append(f"{rel_path}: updated must be YYYY-MM-DD (got '{t.updated}')")
             if not t.summary_l0:
@@ -1314,6 +1343,11 @@ def cmd_show(args: argparse.Namespace, root: Path) -> int:
         for e in incoming[t.id]:
             print(f"- `<--[{e.type}]--` `{e.source}`: {e.note}")
 
+    if t.citations:
+        print("\n## Pinpoint Citations")
+        for cit in t.citations:
+            print(f"- `{cit.source}` ({cit.section}): {cit.fact}")
+
     print("\n## Sources")
     for sid in t.sources:
         src = sources.get(sid)
@@ -1415,6 +1449,82 @@ def cmd_sources(args: argparse.Namespace, root: Path) -> int:
     return 0
 
 
+def cmd_refs(args: argparse.Namespace, root: Path) -> int:
+    sources = load_sources(root)
+    action = args.refs_command
+
+    if action == "status":
+        rows = refs_mod.refs_status(root, sources)
+        print(f"{'SOURCE ID':30s} {'ACCESS':14s} {'FETCH':12s} {'LOCK':13s} {'CACHE':13s} {'FILES':5s} {'TEXT KB':8s}")
+        print("-" * 101)
+        for r in rows:
+            print(
+                f"{r['id']:30s} {r['access']:14s} {r['fetch_type']:12s} "
+                f"{r['lock_status']:13s} {r['cache_state']:13s} {r['text_files']:5d} {r['text_kb']:8.1f}"
+            )
+        return 0
+
+    if action == "fetch":
+        lock = refs_mod.load_lockfile(root)
+        selected: list[str] = []
+        for sid in sorted(sources.keys()):
+            if args.id and sid != args.id:
+                continue
+            if args.domain and args.domain not in sources[sid].get("domains", []):
+                continue
+            selected.append(sid)
+        if not selected:
+            print("No matching sources selected.", file=sys.stderr)
+            return 1
+
+        ok_count = 0
+        fail_count = 0
+        for sid in selected:
+            meta = sources[sid]
+            try:
+                entry = refs_mod.fetch_source(
+                    root, sid, meta, force=args.force, timeout=args.timeout
+                )
+                lock[sid] = entry
+                ok_count += 1
+                print(
+                    f"[OK]   {sid:28s} ({entry['fetch_type']}, {entry['status']}): "
+                    f"{entry['text_files']} text files, {entry['text_bytes'] / 1024:.1f} KB"
+                )
+            except Exception as exc:
+                fail_count += 1
+                print(f"[FAIL] {sid:28s}: {exc}", file=sys.stderr)
+
+        refs_mod.save_lockfile(root, lock)
+        print(f"Updated sources.lock.toml (ok={ok_count}, failed={fail_count}).")
+        if fail_count > 0 and (args.strict or ok_count == 0):
+            return 1
+        return 0
+
+    if action == "verify":
+        results = refs_mod.verify_source_urls(sources, only_id=args.id, timeout=args.timeout)
+        ok_n = sum(1 for r in results if r["ok"])
+        fail_n = len(results) - ok_n
+        for r in results:
+            tag = "OK  " if r["ok"] else "FAIL"
+            code = r["status"] if r["status"] is not None else "ERR"
+            extra = f" ({r['error']})" if r["error"] else ""
+            print(f"[{tag}] {r['id']:28s} {str(code):4s} {r['url']}{extra}")
+        print(f"Verified {len(results)} URL(s): ok={ok_n}, failed={fail_n}.")
+        return 1 if fail_n > 0 and args.strict else 0
+
+    if action == "search":
+        hits = refs_mod.search_raw_texts(root, args.query, source_id=args.id, limit=args.limit)
+        if not hits:
+            print("No matches in raw/_text/ (run `python3 tools/kb.py refs fetch` first).")
+            return 0
+        for h in hits:
+            print(f"- [{h['source_id']}] {h['file']}:{h['line']}: {h['snippet']}")
+        return 0
+
+    return 1
+
+
 def cmd_check(args: argparse.Namespace, root: Path) -> int:
     errors = check_kb(root, require_fresh_build=not args.skip_build_check)
     if errors:
@@ -1477,6 +1587,32 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("sources", help="List registered provenance sources")
     sp.add_argument("--domain", default=None, help="Filter by domain id")
     sp.set_defaults(func=cmd_sources)
+
+    sp_refs = sub.add_parser("refs", help="Manage local raw/ reference cache and sources.lock.toml")
+    refs_sub = sp_refs.add_subparsers(dest="refs_command", required=True)
+
+    r_status = refs_sub.add_parser("status", help="Show cache and lock status of all sources")
+    r_status.set_defaults(func=cmd_refs)
+
+    r_fetch = refs_sub.add_parser("fetch", help="Download open sources into raw/ and update sources.lock.toml")
+    r_fetch.add_argument("--id", default=None, help="Fetch only one source id")
+    r_fetch.add_argument("--domain", default=None, help="Fetch sources covering a specific domain")
+    r_fetch.add_argument("--force", action="store_true", help="Re-download even if cached")
+    r_fetch.add_argument("--timeout", type=int, default=30)
+    r_fetch.add_argument("--strict", action="store_true", help="Exit non-zero if any source fails")
+    r_fetch.set_defaults(func=cmd_refs)
+
+    r_verify = refs_sub.add_parser("verify", help="Verify HTTP reachability of open source URLs")
+    r_verify.add_argument("--id", default=None, help="Verify only one source id")
+    r_verify.add_argument("--timeout", type=int, default=12)
+    r_verify.add_argument("--strict", action="store_true", help="Exit non-zero if any URL fails")
+    r_verify.set_defaults(func=cmd_refs)
+
+    r_search = refs_sub.add_parser("search", help="Search extracted plain texts under raw/_text/")
+    r_search.add_argument("query", help="Search terms")
+    r_search.add_argument("--id", default=None, help="Limit search to one source id")
+    r_search.add_argument("--limit", type=int, default=15)
+    r_search.set_defaults(func=cmd_refs)
 
     sp = sub.add_parser("check", help="Validate schema, links, DAG acyclicity, budgets, and build freshness")
     sp.add_argument("--skip-build-check", action="store_true")
