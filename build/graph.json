@@ -2,32 +2,37 @@
   "schema_version": 1,
   "stats": {
     "domains": 15,
-    "topics": 31,
-    "edges": 123,
-    "communities": 5,
+    "topics": 48,
+    "edges": 191,
+    "communities": 7,
     "depends_on_acyclic": true
   },
   "god_nodes": [
-    "steady_state_lambda_targeting",
     "mbt_vs_knock_limited_spark",
-    "speed_density_ve_model",
+    "steady_state_lambda_targeting",
     "knock_detonation_lspi_physics",
+    "speed_density_ve_model",
     "crank_cam_triggers_sync",
-    "gas_exchange_volumetric_efficiency",
-    "si_combustion_phasing_mfb50",
     "airflow_pressure_temp_sensors",
-    "wastegate_feedforward_pid_boost_control",
-    "fuel_injectors_coils_actuators",
     "injector_characterization_spw",
-    "vvt_cam_phasing_overlap_iegr"
+    "si_combustion_phasing_mfb50",
+    "wastegate_feedforward_pid_boost_control",
+    "oem_torque_structure_coordination",
+    "gas_exchange_volumetric_efficiency",
+    "fuel_injectors_coils_actuators"
   ],
   "topological_calibration_order": [
     "airflow_pressure_temp_sensors",
     "crank_cam_triggers_sync",
+    "crdi_rail_pressure_multi_injection",
+    "diesel_ci_combustion_ignition_delay",
+    "diesel_soi_duration_eoi_calibration",
+    "bosch_edc_torque_smoke_iq_chain",
     "fuel_injectors_coils_actuators",
     "cam_phaser_ocv_pid_control",
     "electronic_throttle_dbw_control",
     "gas_exchange_volumetric_efficiency",
+    "hybrid_topologies_p0_p4_powersplit",
     "injector_characterization_spw",
     "ion_sense_and_cylinder_pressure_feedback",
     "knock_detonation_lspi_physics",
@@ -36,6 +41,7 @@
     "maf_alpha_n_hybrid_load",
     "otto_atkinson_miller_cycles",
     "si_combustion_phasing_mfb50",
+    "misfire_detection_crank_acceleration",
     "speed_density_ve_model",
     "cranking_ase_wue_dfco",
     "oem_vve_and_mapped_points",
@@ -43,33 +49,46 @@
     "gdi_dual_injection_timing",
     "supercharger_roots_twinscrew_centrifugal",
     "turbo_compressor_turbine_maps",
+    "diesel_vgt_egr_dpf_scr_aftertreatment",
     "vvt_cam_phasing_overlap_iegr",
     "mbt_vs_knock_limited_spark",
+    "catalyst_egt_thermal_models",
     "closed_loop_knock_octane_learning",
+    "ethanol_e85_flex_fuel_blending",
     "idle_speed_airflow_spark_reserve",
+    "lpg_cng_gaseous_liquid_injection",
+    "methanol_fuel_calibration",
     "oem_torque_structure_coordination",
+    "hybrid_energy_management_soc_ecms",
+    "hybrid_ice_start_stop_catalyst_thermal",
+    "obd_rationality_checks_and_limp_home",
+    "regenerative_braking_torque_blending",
     "transmission_esp_torque_intervention",
     "vvl_vvel_valvetronic_lift_control",
     "wall_wetting_transient_fuel",
+    "closed_loop_lambda_stft_ltft",
     "wastegate_feedforward_pid_boost_control",
-    "bov_recirc_and_fi_thermal_protection"
+    "bov_recirc_and_fi_thermal_protection",
+    "water_methanol_injection_failsafes"
   ],
   "cycle_nodes": [],
   "communities": [
     {
       "id": 1,
-      "size": 9,
+      "size": 11,
       "primary_domains": [
         "04-fueling-si",
-        "03-airflow-load",
-        "02-sensors-actuators"
+        "12-alt-fuels",
+        "03-airflow-load"
       ],
       "members": [
-        "airflow_pressure_temp_sensors",
         "cranking_ase_wue_dfco",
+        "ethanol_e85_flex_fuel_blending",
+        "idle_speed_airflow_spark_reserve",
         "injector_characterization_spw",
-        "lambda_o2_egt_knock_flex_sensors",
+        "lpg_cng_gaseous_liquid_injection",
         "maf_alpha_n_hybrid_load",
+        "methanol_fuel_calibration",
         "oem_vve_and_mapped_points",
         "speed_density_ve_model",
         "steady_state_lambda_targeting",
@@ -78,7 +97,26 @@
     },
     {
       "id": 2,
-      "size": 7,
+      "size": 8,
+      "primary_domains": [
+        "07-torque-dbw-idle",
+        "08-forced-induction",
+        "02-sensors-actuators"
+      ],
+      "members": [
+        "airflow_pressure_temp_sensors",
+        "bov_recirc_and_fi_thermal_protection",
+        "electronic_throttle_dbw_control",
+        "obd_rationality_checks_and_limp_home",
+        "oem_torque_structure_coordination",
+        "transmission_esp_torque_intervention",
+        "wastegate_feedforward_pid_boost_control",
+        "water_methanol_injection_failsafes"
+      ]
+    },
+    {
+      "id": 3,
+      "size": 8,
       "primary_domains": [
         "05-ignition-knock",
         "02-sensors-actuators",
@@ -91,53 +129,68 @@
         "fuel_injectors_coils_actuators",
         "ion_sense_and_cylinder_pressure_feedback",
         "knock_detection_windowing_filtering",
+        "mbt_vs_knock_limited_spark",
         "si_combustion_phasing_mfb50"
       ]
     },
     {
-      "id": 3,
-      "size": 6,
-      "primary_domains": [
-        "07-torque-dbw-idle",
-        "05-ignition-knock",
-        "08-forced-induction"
-      ],
-      "members": [
-        "electronic_throttle_dbw_control",
-        "idle_speed_airflow_spark_reserve",
-        "mbt_vs_knock_limited_spark",
-        "oem_torque_structure_coordination",
-        "supercharger_roots_twinscrew_centrifugal",
-        "transmission_esp_torque_intervention"
-      ]
-    },
-    {
       "id": 4,
-      "size": 6,
+      "size": 8,
       "primary_domains": [
         "01-physics-combustion",
-        "06-valvetrain-vvt-vvl",
-        "04-fueling-si"
+        "08-forced-induction",
+        "06-valvetrain-vvt-vvl"
       ],
       "members": [
         "gas_exchange_volumetric_efficiency",
         "gdi_dual_injection_timing",
         "knock_detonation_lspi_physics",
         "otto_atkinson_miller_cycles",
+        "supercharger_roots_twinscrew_centrifugal",
+        "turbo_compressor_turbine_maps",
         "vvl_vvel_valvetronic_lift_control",
         "vvt_cam_phasing_overlap_iegr"
       ]
     },
     {
       "id": 5,
-      "size": 3,
+      "size": 5,
       "primary_domains": [
-        "08-forced-induction"
+        "10-diesel-ci"
       ],
       "members": [
-        "bov_recirc_and_fi_thermal_protection",
-        "turbo_compressor_turbine_maps",
-        "wastegate_feedforward_pid_boost_control"
+        "bosch_edc_torque_smoke_iq_chain",
+        "crdi_rail_pressure_multi_injection",
+        "diesel_ci_combustion_ignition_delay",
+        "diesel_soi_duration_eoi_calibration",
+        "diesel_vgt_egr_dpf_scr_aftertreatment"
+      ]
+    },
+    {
+      "id": 6,
+      "size": 4,
+      "primary_domains": [
+        "09-closed-loop-diag",
+        "02-sensors-actuators"
+      ],
+      "members": [
+        "catalyst_egt_thermal_models",
+        "closed_loop_lambda_stft_ltft",
+        "lambda_o2_egt_knock_flex_sensors",
+        "misfire_detection_crank_acceleration"
+      ]
+    },
+    {
+      "id": 7,
+      "size": 4,
+      "primary_domains": [
+        "11-hybrids-hev-phev"
+      ],
+      "members": [
+        "hybrid_energy_management_soc_ecms",
+        "hybrid_ice_start_stop_catalyst_thermal",
+        "hybrid_topologies_p0_p4_powersplit",
+        "regenerative_braking_torque_blending"
       ]
     }
   ],
@@ -151,10 +204,27 @@
         "04-fueling-si",
         "06-valvetrain-vvt-vvl",
         "07-torque-dbw-idle",
-        "08-forced-induction"
+        "08-forced-induction",
+        "09-closed-loop-diag",
+        "12-alt-fuels"
       ],
-      "betweenness": 0.121673,
-      "pagerank": 0.055519
+      "betweenness": 0.143331,
+      "pagerank": 0.047609
+    },
+    {
+      "id": "airflow_pressure_temp_sensors",
+      "domain": "02-sensors-actuators",
+      "connected_domains": [
+        "03-airflow-load",
+        "04-fueling-si",
+        "07-torque-dbw-idle",
+        "08-forced-induction",
+        "09-closed-loop-diag",
+        "10-diesel-ci",
+        "12-alt-fuels"
+      ],
+      "betweenness": 0.107703,
+      "pagerank": 0.03553
     },
     {
       "id": "crank_cam_triggers_sync",
@@ -164,23 +234,40 @@
         "03-airflow-load",
         "04-fueling-si",
         "05-ignition-knock",
-        "06-valvetrain-vvt-vvl"
+        "06-valvetrain-vvt-vvl",
+        "09-closed-loop-diag",
+        "10-diesel-ci"
       ],
-      "betweenness": 0.102139,
-      "pagerank": 0.049527
+      "betweenness": 0.104153,
+      "pagerank": 0.036642
     },
     {
-      "id": "speed_density_ve_model",
-      "domain": "03-airflow-load",
+      "id": "oem_torque_structure_coordination",
+      "domain": "07-torque-dbw-idle",
       "connected_domains": [
-        "01-physics-combustion",
+        "03-airflow-load",
+        "05-ignition-knock",
+        "08-forced-induction",
+        "09-closed-loop-diag",
+        "10-diesel-ci",
+        "11-hybrids-hev-phev"
+      ],
+      "betweenness": 0.074221,
+      "pagerank": 0.029138
+    },
+    {
+      "id": "knock_detonation_lspi_physics",
+      "domain": "01-physics-combustion",
+      "connected_domains": [
         "02-sensors-actuators",
         "04-fueling-si",
+        "05-ignition-knock",
         "06-valvetrain-vvt-vvl",
-        "07-torque-dbw-idle"
+        "08-forced-induction",
+        "12-alt-fuels"
       ],
-      "betweenness": 0.096618,
-      "pagerank": 0.053226
+      "betweenness": 0.07385,
+      "pagerank": 0.03914
     },
     {
       "id": "steady_state_lambda_targeting",
@@ -191,35 +278,84 @@
         "03-airflow-load",
         "05-ignition-knock",
         "07-torque-dbw-idle",
-        "08-forced-induction"
+        "08-forced-induction",
+        "09-closed-loop-diag",
+        "12-alt-fuels"
       ],
-      "betweenness": 0.095466,
-      "pagerank": 0.055568
+      "betweenness": 0.072878,
+      "pagerank": 0.044746
     },
     {
-      "id": "knock_detonation_lspi_physics",
+      "id": "speed_density_ve_model",
+      "domain": "03-airflow-load",
+      "connected_domains": [
+        "01-physics-combustion",
+        "02-sensors-actuators",
+        "04-fueling-si",
+        "06-valvetrain-vvt-vvl",
+        "07-torque-dbw-idle",
+        "12-alt-fuels"
+      ],
+      "betweenness": 0.069633,
+      "pagerank": 0.038068
+    },
+    {
+      "id": "otto_atkinson_miller_cycles",
+      "domain": "01-physics-combustion",
+      "connected_domains": [
+        "06-valvetrain-vvt-vvl",
+        "10-diesel-ci",
+        "11-hybrids-hev-phev"
+      ],
+      "betweenness": 0.059005,
+      "pagerank": 0.020629
+    },
+    {
+      "id": "si_combustion_phasing_mfb50",
       "domain": "01-physics-combustion",
       "connected_domains": [
         "02-sensors-actuators",
         "04-fueling-si",
         "05-ignition-knock",
-        "06-valvetrain-vvt-vvl",
-        "08-forced-induction"
+        "09-closed-loop-diag"
       ],
-      "betweenness": 0.077105,
-      "pagerank": 0.049591
+      "betweenness": 0.044733,
+      "pagerank": 0.030337
     },
     {
-      "id": "airflow_pressure_temp_sensors",
-      "domain": "02-sensors-actuators",
+      "id": "transmission_esp_torque_intervention",
+      "domain": "07-torque-dbw-idle",
       "connected_domains": [
-        "03-airflow-load",
-        "04-fueling-si",
-        "07-torque-dbw-idle",
-        "08-forced-induction"
+        "05-ignition-knock",
+        "11-hybrids-hev-phev"
       ],
-      "betweenness": 0.066363,
-      "pagerank": 0.039021
+      "betweenness": 0.03871,
+      "pagerank": 0.016311
+    },
+    {
+      "id": "wastegate_feedforward_pid_boost_control",
+      "domain": "08-forced-induction",
+      "connected_domains": [
+        "02-sensors-actuators",
+        "04-fueling-si",
+        "05-ignition-knock",
+        "07-torque-dbw-idle",
+        "12-alt-fuels"
+      ],
+      "betweenness": 0.037601,
+      "pagerank": 0.029168
+    },
+    {
+      "id": "bov_recirc_and_fi_thermal_protection",
+      "domain": "08-forced-induction",
+      "connected_domains": [
+        "02-sensors-actuators",
+        "03-airflow-load",
+        "09-closed-loop-diag",
+        "10-diesel-ci"
+      ],
+      "betweenness": 0.037244,
+      "pagerank": 0.021171
     },
     {
       "id": "gas_exchange_volumetric_efficiency",
@@ -230,97 +366,34 @@
         "06-valvetrain-vvt-vvl",
         "08-forced-induction"
       ],
-      "betweenness": 0.063966,
-      "pagerank": 0.045544
+      "betweenness": 0.034764,
+      "pagerank": 0.028566
     },
     {
-      "id": "fuel_injectors_coils_actuators",
-      "domain": "02-sensors-actuators",
-      "connected_domains": [
-        "01-physics-combustion",
-        "04-fueling-si",
-        "05-ignition-knock",
-        "06-valvetrain-vvt-vvl",
-        "07-torque-dbw-idle",
-        "08-forced-induction"
-      ],
-      "betweenness": 0.055913,
-      "pagerank": 0.038597
-    },
-    {
-      "id": "si_combustion_phasing_mfb50",
-      "domain": "01-physics-combustion",
-      "connected_domains": [
-        "02-sensors-actuators",
-        "04-fueling-si",
-        "05-ignition-knock"
-      ],
-      "betweenness": 0.048501,
-      "pagerank": 0.044194
-    },
-    {
-      "id": "wastegate_feedforward_pid_boost_control",
-      "domain": "08-forced-induction",
+      "id": "catalyst_egt_thermal_models",
+      "domain": "09-closed-loop-diag",
       "connected_domains": [
         "02-sensors-actuators",
         "04-fueling-si",
         "05-ignition-knock",
-        "07-torque-dbw-idle"
+        "08-forced-induction",
+        "11-hybrids-hev-phev"
       ],
-      "betweenness": 0.046906,
-      "pagerank": 0.038803
+      "betweenness": 0.034085,
+      "pagerank": 0.022727
     },
     {
-      "id": "vvt_cam_phasing_overlap_iegr",
-      "domain": "06-valvetrain-vvt-vvl",
-      "connected_domains": [
-        "01-physics-combustion",
-        "03-airflow-load",
-        "05-ignition-knock"
-      ],
-      "betweenness": 0.031509,
-      "pagerank": 0.035514
-    },
-    {
-      "id": "oem_torque_structure_coordination",
-      "domain": "07-torque-dbw-idle",
-      "connected_domains": [
-        "03-airflow-load",
-        "05-ignition-knock",
-        "08-forced-induction"
-      ],
-      "betweenness": 0.025716,
-      "pagerank": 0.032629
-    },
-    {
-      "id": "injector_characterization_spw",
+      "id": "cranking_ase_wue_dfco",
       "domain": "04-fueling-si",
       "connected_domains": [
         "02-sensors-actuators",
-        "03-airflow-load"
+        "03-airflow-load",
+        "07-torque-dbw-idle",
+        "11-hybrids-hev-phev",
+        "12-alt-fuels"
       ],
-      "betweenness": 0.022699,
-      "pagerank": 0.038511
-    },
-    {
-      "id": "supercharger_roots_twinscrew_centrifugal",
-      "domain": "08-forced-induction",
-      "connected_domains": [
-        "01-physics-combustion",
-        "05-ignition-knock",
-        "07-torque-dbw-idle"
-      ],
-      "betweenness": 0.020841,
-      "pagerank": 0.028682
-    },
-    {
-      "id": "electronic_throttle_dbw_control",
-      "domain": "07-torque-dbw-idle",
-      "connected_domains": [
-        "02-sensors-actuators"
-      ],
-      "betweenness": 0.020295,
-      "pagerank": 0.027874
+      "betweenness": 0.031157,
+      "pagerank": 0.021509
     }
   ],
   "nodes": [
@@ -367,11 +440,53 @@
       "updated": "2026-12-03",
       "summary_l0": "Details operating physics, transfer curves, wiring/pull-up math, heat-soak artifacts, and dual-track safety redundancy for MAF, MAP/Baro, NTC thermistors, and TPS/PPS sensors.",
       "path": "topics/02-sensors-actuators/airflow_pressure_temp_sensors.md",
-      "in_degree": 9,
+      "in_degree": 13,
       "out_degree": 1,
-      "pagerank": 0.039021,
-      "betweenness": 0.066363,
-      "community": 1
+      "pagerank": 0.03553,
+      "betweenness": 0.107703,
+      "community": 2
+    },
+    {
+      "id": "bosch_edc_torque_smoke_iq_chain",
+      "title": "Bosch EDC Torque, Smoke (MAF/MAP Lambda), and Injected Quantity (IQ) Limiting Chain",
+      "domain": "10-diesel-ci",
+      "kind": "model",
+      "profiles": [
+        "diesel"
+      ],
+      "ecu_families": [
+        "bosch_edc"
+      ],
+      "keywords": [
+        "Bosch EDC",
+        "EDC15",
+        "EDC16",
+        "EDC17",
+        "Driver Wish",
+        "Torque Limiter",
+        "Smoke Limiter",
+        "IQ",
+        "IQ to Nm",
+        "Nm to IQ",
+        "lambda limiter",
+        "MAF smoke",
+        "MAP smoke",
+        "minimum selector"
+      ],
+      "sources": [
+        "bosch_diesel_mgmt",
+        "zedsuite_edc_docs",
+        "edc_mapdetection_docs",
+        "isermann_engine_control"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Maps the canonical Bosch EDC diesel limiting chain (Driver Wish -> Torque/Gear/Thermal Limiters -> Nm-to-IQ -> MAF/MAP Smoke Lambda Limiter -> Final IQ) ensuring clean smoke-free fueling.",
+      "path": "topics/10-diesel-ci/bosch_edc_torque_smoke_iq_chain.md",
+      "in_degree": 2,
+      "out_degree": 4,
+      "pagerank": 0.014222,
+      "betweenness": 0.022559,
+      "community": 5
     },
     {
       "id": "bov_recirc_and_fi_thermal_protection",
@@ -411,11 +526,11 @@
       "updated": "2026-12-03",
       "summary_l0": "Defines BOV vs recirculation valve operation for surge protection and MAF integrity, alongside layered overboost, turbo overspeed, IAT, EGT, and EMP failsafe strategies.",
       "path": "topics/08-forced-induction/bov_recirc_and_fi_thermal_protection.md",
-      "in_degree": 2,
+      "in_degree": 5,
       "out_degree": 4,
-      "pagerank": 0.022296,
-      "betweenness": 0.01245,
-      "community": 5
+      "pagerank": 0.021171,
+      "betweenness": 0.037244,
+      "community": 2
     },
     {
       "id": "cam_phaser_ocv_pid_control",
@@ -458,9 +573,54 @@
       "path": "topics/06-valvetrain-vvt-vvl/cam_phaser_ocv_pid_control.md",
       "in_degree": 1,
       "out_degree": 3,
-      "pagerank": 0.017269,
-      "betweenness": 0.002471,
-      "community": 2
+      "pagerank": 0.010886,
+      "betweenness": 0.001251,
+      "community": 3
+    },
+    {
+      "id": "catalyst_egt_thermal_models",
+      "title": "Exhaust Gas Temperature (EGT) and Three-Way Catalyst Thermal Models",
+      "domain": "09-closed-loop-diag",
+      "kind": "model",
+      "profiles": [
+        "si",
+        "diesel",
+        "hev",
+        "alt-fuel",
+        "motorsport"
+      ],
+      "ecu_families": [
+        "all"
+      ],
+      "keywords": [
+        "EGT model",
+        "catalyst temperature",
+        "three-way catalyst",
+        "TWC",
+        "OSC",
+        "oxygen storage",
+        "P0420",
+        "component protection",
+        "tabgm",
+        "KFLBTS",
+        "light-off",
+        "thermal runaway"
+      ],
+      "sources": [
+        "bosch_funktionsrahmen",
+        "bosch_gasoline_mgmt",
+        "isermann_engine_control",
+        "guzzella_onder_ice",
+        "mxt_me7_med17_docs"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Models steady-state and transient exhaust/catalyst temperatures from load, spark efficiency, and lambda for component protection enrichment, light-off control, and TWC diagnostics.",
+      "path": "topics/09-closed-loop-diag/catalyst_egt_thermal_models.md",
+      "in_degree": 3,
+      "out_degree": 5,
+      "pagerank": 0.022727,
+      "betweenness": 0.034085,
+      "community": 6
     },
     {
       "id": "closed_loop_knock_octane_learning",
@@ -505,9 +665,53 @@
       "path": "topics/05-ignition-knock/closed_loop_knock_octane_learning.md",
       "in_degree": 1,
       "out_degree": 4,
-      "pagerank": 0.025852,
-      "betweenness": 0.009086,
-      "community": 2
+      "pagerank": 0.015892,
+      "betweenness": 0.004409,
+      "community": 3
+    },
+    {
+      "id": "closed_loop_lambda_stft_ltft",
+      "title": "Closed-Loop Lambda Control: STFT/LTFT Adaptation and Exhaust Transport Delay",
+      "domain": "09-closed-loop-diag",
+      "kind": "control",
+      "profiles": [
+        "si",
+        "diesel",
+        "hev",
+        "alt-fuel",
+        "motorsport"
+      ],
+      "ecu_families": [
+        "all"
+      ],
+      "keywords": [
+        "closed-loop lambda",
+        "STFT",
+        "LTFT",
+        "fuel trims",
+        "transport delay",
+        "Smith predictor",
+        "wideband PID",
+        "narrowband dithering",
+        "lambda authority",
+        "fuel adaptation"
+      ],
+      "sources": [
+        "guzzella_onder_ice",
+        "bosch_gasoline_mgmt",
+        "link_pclink_help",
+        "maxxecu_webhelp",
+        "motec_manuals",
+        "giryavets_engine_control"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Covers closed-loop STFT/LTFT fuel trim control, flow-dependent exhaust transport delay stability limits, narrowband vs wideband PID tuning, and safe authority clamping.",
+      "path": "topics/09-closed-loop-diag/closed_loop_lambda_stft_ltft.md",
+      "in_degree": 1,
+      "out_degree": 4,
+      "pagerank": 0.016648,
+      "betweenness": 0.004058,
+      "community": 6
     },
     {
       "id": "crank_cam_triggers_sync",
@@ -548,11 +752,11 @@
       "updated": "2026-12-03",
       "summary_l0": "Covers VR vs Hall crank/cam sensors, missing-tooth and OEM trigger wheel decoding, arming thresholds, phase synchronization, and mandatory timing-light base offset verification.",
       "path": "topics/02-sensors-actuators/crank_cam_triggers_sync.md",
-      "in_degree": 10,
+      "in_degree": 12,
       "out_degree": 2,
-      "pagerank": 0.049527,
-      "betweenness": 0.102139,
-      "community": 2
+      "pagerank": 0.036642,
+      "betweenness": 0.104153,
+      "community": 3
     },
     {
       "id": "cranking_ase_wue_dfco",
@@ -591,11 +795,184 @@
       "updated": "2026-12-03",
       "summary_l0": "Covers engine startability state transitions (Prime -> Cranking -> ASE -> WUE) across coolant temperature and Deceleration Fuel Cut-Off (DFCO) entry/exit hysteresis for smooth drivability.",
       "path": "topics/04-fueling-si/cranking_ase_wue_dfco.md",
-      "in_degree": 1,
+      "in_degree": 3,
       "out_degree": 5,
-      "pagerank": 0.025557,
-      "betweenness": 0.008731,
+      "pagerank": 0.021509,
+      "betweenness": 0.031157,
       "community": 1
+    },
+    {
+      "id": "crdi_rail_pressure_multi_injection",
+      "title": "Common Rail Direct Injection (CRDI): Rail Pressure Control and Multi-Pulse Scheduling",
+      "domain": "10-diesel-ci",
+      "kind": "actuator",
+      "profiles": [
+        "diesel"
+      ],
+      "ecu_families": [
+        "bosch_edc",
+        "all"
+      ],
+      "keywords": [
+        "CRDI",
+        "common rail",
+        "rail pressure",
+        "CP3",
+        "CP4",
+        "IMV",
+        "MPROP",
+        "DRV",
+        "PCV",
+        "pilot injection",
+        "main injection",
+        "post injection",
+        "piezo injector",
+        "solenoid injector",
+        "IMA coding"
+      ],
+      "sources": [
+        "bosch_diesel_mgmt",
+        "diesel_ci_encyclopedia",
+        "isermann_engine_control",
+        "zedsuite_edc_docs"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Explains CRDI hydraulics (250-2500 bar), dual IMV/DRV rail pressure control, solenoid vs piezo multi-pulse injection (pilot/main/post), minimum separation dwell, and IMA calibration codes.",
+      "path": "topics/10-diesel-ci/crdi_rail_pressure_multi_injection.md",
+      "in_degree": 1,
+      "out_degree": 4,
+      "pagerank": 0.015419,
+      "betweenness": 0.029113,
+      "community": 5
+    },
+    {
+      "id": "diesel_ci_combustion_ignition_delay",
+      "title": "Compression-Ignition (Diesel) Combustion Physics, Ignition Delay, and NOx-Soot Trade-Off",
+      "domain": "10-diesel-ci",
+      "kind": "physics",
+      "profiles": [
+        "diesel"
+      ],
+      "ecu_families": [
+        "bosch_edc",
+        "all"
+      ],
+      "keywords": [
+        "diesel combustion",
+        "compression ignition",
+        "ignition delay",
+        "cetane number",
+        "premixed burn",
+        "diffusion burn",
+        "dP/dTheta",
+        "PCP",
+        "NOx soot trade-off",
+        "smoke limit",
+        "lambda diesel"
+      ],
+      "sources": [
+        "heywood_ice_fundamentals",
+        "mit_261_ocw",
+        "bosch_diesel_mgmt",
+        "isermann_engine_control",
+        "diesel_ci_encyclopedia"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Covers four-stage CI diesel combustion (ignition delay, premixed spike, mixing-controlled diffusion burn, late burnout), cetane chemistry, PCP/noise limits, and the NOx-soot trade-off.",
+      "path": "topics/10-diesel-ci/diesel_ci_combustion_ignition_delay.md",
+      "in_degree": 3,
+      "out_degree": 3,
+      "pagerank": 0.01516,
+      "betweenness": 0.013121,
+      "community": 5
+    },
+    {
+      "id": "diesel_soi_duration_eoi_calibration",
+      "title": "Diesel Injection Timing (SOI), Duration Maps, and End-of-Injection (EOI) Physics",
+      "domain": "10-diesel-ci",
+      "kind": "control",
+      "profiles": [
+        "diesel"
+      ],
+      "ecu_families": [
+        "bosch_edc",
+        "all"
+      ],
+      "keywords": [
+        "SOI",
+        "start of injection",
+        "EOI",
+        "end of injection",
+        "duration map",
+        "IQ",
+        "diesel timing",
+        "PCP",
+        "EDC15",
+        "EDC16",
+        "EDC17",
+        "EGT",
+        "rail pressure",
+        "crank degrees"
+      ],
+      "sources": [
+        "bosch_diesel_mgmt",
+        "edc15_eoi_docs",
+        "zedsuite_edc_docs",
+        "edc_mapdetection_docs",
+        "heywood_ice_fundamentals"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Explains the geometric link EOI = Duration_deg - SOI_BTDC across RPM, IQ, and rail pressure, showing why blind duration stretching without SOI adjustment drives runaway EGT and smoke.",
+      "path": "topics/10-diesel-ci/diesel_soi_duration_eoi_calibration.md",
+      "in_degree": 3,
+      "out_degree": 4,
+      "pagerank": 0.017225,
+      "betweenness": 0.00336,
+      "community": 5
+    },
+    {
+      "id": "diesel_vgt_egr_dpf_scr_aftertreatment",
+      "title": "Diesel Air & Aftertreatment Control: VGT/VNT, HP/LP EGR, DOC, DPF Regeneration, and SCR",
+      "domain": "10-diesel-ci",
+      "kind": "control",
+      "profiles": [
+        "diesel"
+      ],
+      "ecu_families": [
+        "bosch_edc",
+        "all"
+      ],
+      "keywords": [
+        "VGT",
+        "VNT",
+        "N75",
+        "EMP",
+        "HP EGR",
+        "LP EGR",
+        "NOx soot",
+        "DOC",
+        "DPF",
+        "DPF regeneration",
+        "differential pressure",
+        "SCR",
+        "AdBlue",
+        "DEF",
+        "urea"
+      ],
+      "sources": [
+        "bosch_diesel_mgmt",
+        "diesel_ci_encyclopedia",
+        "isermann_engine_control",
+        "zedsuite_edc_docs"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Covers variable-geometry turbocharger (VGT/VNT) vane control and EMP limits, HP vs LP EGR NOx-soot coupling, and DOC/DPF regeneration plus SCR/AdBlue aftertreatment control.",
+      "path": "topics/10-diesel-ci/diesel_vgt_egr_dpf_scr_aftertreatment.md",
+      "in_degree": 3,
+      "out_degree": 4,
+      "pagerank": 0.019278,
+      "betweenness": 0.015775,
+      "community": 5
     },
     {
       "id": "electronic_throttle_dbw_control",
@@ -638,11 +1015,55 @@
       "updated": "2026-12-03",
       "summary_l0": "Covers dual-track APS/TPS redundancy, nonlinear pedal-to-throttle mapping, H-bridge PID with limp-spring feedforward, and Level-2 safety monitoring for Drive-By-Wire systems.",
       "path": "topics/07-torque-dbw-idle/electronic_throttle_dbw_control.md",
-      "in_degree": 3,
+      "in_degree": 4,
       "out_degree": 4,
-      "pagerank": 0.027874,
-      "betweenness": 0.020295,
-      "community": 3
+      "pagerank": 0.020629,
+      "betweenness": 0.01809,
+      "community": 2
+    },
+    {
+      "id": "ethanol_e85_flex_fuel_blending",
+      "title": "Ethanol / E85 Chemistry, Flex-Fuel Blending, MBT Spark Trap, and Cold-Start Compensation",
+      "domain": "12-alt-fuels",
+      "kind": "fuel",
+      "profiles": [
+        "alt-fuel",
+        "si",
+        "motorsport"
+      ],
+      "ecu_families": [
+        "all"
+      ],
+      "keywords": [
+        "E85",
+        "ethanol",
+        "flex fuel",
+        "blending",
+        "stoichiometry",
+        "latent heat",
+        "octane sensitivity",
+        "MBT trap",
+        "cold start ethanol",
+        "Continental sensor",
+        "fuel density",
+        "E100"
+      ],
+      "sources": [
+        "alt_fuels_encyclopedia",
+        "injector_dynamics_library",
+        "motec_manuals",
+        "link_pclink_help",
+        "maxxecu_webhelp",
+        "ecutek_manuals"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Covers E0-E85/E100 stoichiometry, density, latent heat charge cooling, continuous flex-fuel interpolation across fuel/spark/boost/cranking, and avoiding over-advance past MBT.",
+      "path": "topics/12-alt-fuels/ethanol_e85_flex_fuel_blending.md",
+      "in_degree": 0,
+      "out_degree": 7,
+      "pagerank": 0.020625,
+      "betweenness": 0.008742,
+      "community": 1
     },
     {
       "id": "fuel_injectors_coils_actuators",
@@ -688,9 +1109,9 @@
       "path": "topics/02-sensors-actuators/fuel_injectors_coils_actuators.md",
       "in_degree": 6,
       "out_degree": 2,
-      "pagerank": 0.038597,
-      "betweenness": 0.055913,
-      "community": 2
+      "pagerank": 0.023958,
+      "betweenness": 0.029795,
+      "community": 3
     },
     {
       "id": "gas_exchange_volumetric_efficiency",
@@ -732,8 +1153,8 @@
       "path": "topics/01-physics-combustion/gas_exchange_volumetric_efficiency.md",
       "in_degree": 10,
       "out_degree": 3,
-      "pagerank": 0.045544,
-      "betweenness": 0.063966,
+      "pagerank": 0.028566,
+      "betweenness": 0.034764,
       "community": 4
     },
     {
@@ -786,9 +1207,136 @@
       "path": "topics/04-fueling-si/gdi_dual_injection_timing.md",
       "in_degree": 1,
       "out_degree": 5,
-      "pagerank": 0.027584,
-      "betweenness": 0.015328,
+      "pagerank": 0.016978,
+      "betweenness": 0.007217,
       "community": 4
+    },
+    {
+      "id": "hybrid_energy_management_soc_ecms",
+      "title": "Hybrid Energy Management: Two-Layer Control, SOC Windows (CD/CS), OOL, and ECMS",
+      "domain": "11-hybrids-hev-phev",
+      "kind": "control",
+      "profiles": [
+        "hev"
+      ],
+      "ecu_families": [
+        "hev_supervisor",
+        "all"
+      ],
+      "keywords": [
+        "energy management",
+        "SOC",
+        "charge depleting",
+        "charge sustaining",
+        "ECMS",
+        "equivalent fuel consumption",
+        "OOL",
+        "optimal operating line",
+        "load-point shifting",
+        "torque split",
+        "PHEV",
+        "BMS limits"
+      ],
+      "sources": [
+        "bosch_fundamentals_reif",
+        "nrel_fastsim_docs",
+        "series_hybrid_model_docs",
+        "hev_control_encyclopedia",
+        "isermann_engine_control"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Explains two-layer hybrid energy management combining slow SOC-window scheduling (CD/CS, ECMS equivalence factor, OOL) with fast 5-10 ms ICE/e-motor torque-split execution.",
+      "path": "topics/11-hybrids-hev-phev/hybrid_energy_management_soc_ecms.md",
+      "in_degree": 3,
+      "out_degree": 4,
+      "pagerank": 0.019874,
+      "betweenness": 0.023805,
+      "community": 7
+    },
+    {
+      "id": "hybrid_ice_start_stop_catalyst_thermal",
+      "title": "Hybrid Moving ICE Start-Stop, Driveline NVH Matching, and Catalyst/Battery Thermal Control",
+      "domain": "11-hybrids-hev-phev",
+      "kind": "control",
+      "profiles": [
+        "hev"
+      ],
+      "ecu_families": [
+        "hev_supervisor",
+        "all"
+      ],
+      "keywords": [
+        "moving start-stop",
+        "ICE restart",
+        "K0 clutch",
+        "compression pulse",
+        "catalyst light-off",
+        "catalyst cooldown",
+        "PHEV cold start",
+        "battery thermal",
+        "HV heater",
+        "NVH"
+      ],
+      "sources": [
+        "bosch_fundamentals_reif",
+        "hev_control_encyclopedia",
+        "nrel_fastsim_docs",
+        "bosch_gasoline_mgmt"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Covers seamless high-speed ICE start-stop via high-power e-motors (MG1/P2 K0), compression-pulse damping, cold catalyst light-off enforcement, and battery/cabin thermal constraints.",
+      "path": "topics/11-hybrids-hev-phev/hybrid_ice_start_stop_catalyst_thermal.md",
+      "in_degree": 1,
+      "out_degree": 4,
+      "pagerank": 0.014395,
+      "betweenness": 0.020323,
+      "community": 7
+    },
+    {
+      "id": "hybrid_topologies_p0_p4_powersplit",
+      "title": "Hybrid Powertrain Topologies: P0-P4 Parallel, Series, and Planetary Power-Split (THS/HSD)",
+      "domain": "11-hybrids-hev-phev",
+      "kind": "physics",
+      "profiles": [
+        "hev"
+      ],
+      "ecu_families": [
+        "hev_supervisor",
+        "all"
+      ],
+      "keywords": [
+        "HEV",
+        "PHEV",
+        "P0",
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "series hybrid",
+        "parallel hybrid",
+        "power-split",
+        "THS",
+        "HSD",
+        "planetary gear",
+        "MG1",
+        "MG2",
+        "Willis equation",
+        "e-CVT"
+      ],
+      "sources": [
+        "bosch_fundamentals_reif",
+        "hev_control_encyclopedia",
+        "nrel_fastsim_docs",
+        "series_hybrid_model_docs"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Defines mechanical and electrical power-flow physics across P0-P4 parallel, series, and planetary power-split (THS/HSD) hybrid topologies, including Willis kinematic speed-torque coupling.",
+      "path": "topics/11-hybrids-hev-phev/hybrid_topologies_p0_p4_powersplit.md",
+      "in_degree": 1,
+      "out_degree": 2,
+      "pagerank": 0.008968,
+      "betweenness": 0.008536,
+      "community": 7
     },
     {
       "id": "idle_speed_airflow_spark_reserve",
@@ -830,9 +1378,9 @@
       "path": "topics/07-torque-dbw-idle/idle_speed_airflow_spark_reserve.md",
       "in_degree": 1,
       "out_degree": 5,
-      "pagerank": 0.02367,
-      "betweenness": 0.01568,
-      "community": 3
+      "pagerank": 0.014629,
+      "betweenness": 0.006703,
+      "community": 1
     },
     {
       "id": "injector_characterization_spw",
@@ -876,10 +1424,10 @@
       "updated": "2026-12-03",
       "summary_l0": "Defines complete SI injector modeling: static mass flow, Bernoulli differential pressure compensation, voltage/pressure dead-time, nonlinear short-pulsewidth adders, and duty-cycle limits.",
       "path": "topics/04-fueling-si/injector_characterization_spw.md",
-      "in_degree": 6,
+      "in_degree": 9,
       "out_degree": 4,
-      "pagerank": 0.038511,
-      "betweenness": 0.022699,
+      "pagerank": 0.031454,
+      "betweenness": 0.028359,
       "community": 1
     },
     {
@@ -923,9 +1471,9 @@
       "path": "topics/05-ignition-knock/ion_sense_and_cylinder_pressure_feedback.md",
       "in_degree": 0,
       "out_degree": 4,
-      "pagerank": 0.019683,
-      "betweenness": 0.002699,
-      "community": 2
+      "pagerank": 0.01232,
+      "betweenness": 0.001049,
+      "community": 3
     },
     {
       "id": "knock_detection_windowing_filtering",
@@ -966,9 +1514,9 @@
       "path": "topics/05-ignition-knock/knock_detection_windowing_filtering.md",
       "in_degree": 2,
       "out_degree": 3,
-      "pagerank": 0.022499,
-      "betweenness": 0.01271,
-      "community": 2
+      "pagerank": 0.013646,
+      "betweenness": 0.006319,
+      "community": 3
     },
     {
       "id": "knock_detonation_lspi_physics",
@@ -1007,10 +1555,10 @@
       "updated": "2026-12-03",
       "summary_l0": "Distinguishes end-gas spark knock, hot-spot pre-ignition, and TGDI LSPI via Livengood-Wu autoignition kinetics, cylinder acoustic modes (Draper equation), and fuel octane sensitivity.",
       "path": "topics/01-physics-combustion/knock_detonation_lspi_physics.md",
-      "in_degree": 11,
+      "in_degree": 14,
       "out_degree": 3,
-      "pagerank": 0.049591,
-      "betweenness": 0.077105,
+      "pagerank": 0.03914,
+      "betweenness": 0.07385,
       "community": 4
     },
     {
@@ -1055,10 +1603,54 @@
       "updated": "2026-12-03",
       "summary_l0": "Explains measurement physics, installation rules, calibration trims, and failure modes of narrowband/wideband lambda (LSU 4.2/4.9/ADV), Type-K EGT, piezo knock, and ethanol content sensors.",
       "path": "topics/02-sensors-actuators/lambda_o2_egt_knock_flex_sensors.md",
-      "in_degree": 2,
+      "in_degree": 5,
       "out_degree": 2,
-      "pagerank": 0.017721,
-      "betweenness": 0.008344,
+      "pagerank": 0.01869,
+      "betweenness": 0.017962,
+      "community": 6
+    },
+    {
+      "id": "lpg_cng_gaseous_liquid_injection",
+      "title": "LPG (Autogas) and CNG (Methane) Gaseous vs Liquid Injection Calibration",
+      "domain": "12-alt-fuels",
+      "kind": "fuel",
+      "profiles": [
+        "alt-fuel",
+        "si"
+      ],
+      "ecu_families": [
+        "all"
+      ],
+      "keywords": [
+        "LPG",
+        "Autogas",
+        "propane",
+        "butane",
+        "CNG",
+        "methane",
+        "natural gas",
+        "vaporizer",
+        "reducer pressure",
+        "gas temperature",
+        "gaseous injection",
+        "liquid LPG",
+        "wall wetting zero",
+        "valve seat recession"
+      ],
+      "sources": [
+        "alt_fuels_encyclopedia",
+        "guzzella_onder_ice",
+        "bosch_gasoline_mgmt",
+        "heywood_ice_fundamentals",
+        "link_pclink_help"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Covers LPG (propane/butane) and CNG (methane) fuel chemistry, ideal-gas reducer pressure/temperature compensation, zero wall-wetting dynamics, slower burn speed spark advance, and valve-seat thermal limits.",
+      "path": "topics/12-alt-fuels/lpg_cng_gaseous_liquid_injection.md",
+      "in_degree": 0,
+      "out_degree": 4,
+      "pagerank": 0.011647,
+      "betweenness": 0.002248,
       "community": 1
     },
     {
@@ -1108,8 +1700,8 @@
       "path": "topics/03-airflow-load/maf_alpha_n_hybrid_load.md",
       "in_degree": 4,
       "out_degree": 4,
-      "pagerank": 0.027764,
-      "betweenness": 0.015188,
+      "pagerank": 0.01706,
+      "betweenness": 0.009538,
       "community": 1
     },
     {
@@ -1151,11 +1743,145 @@
       "updated": "2026-12-03",
       "summary_l0": "Guides ignition advance mapping between MBT and borderline knock limits, IAT/ECT/lambda/VVT spark compensations, high-RPM dwell boundaries, and per-cylinder timing trim.",
       "path": "topics/05-ignition-knock/mbt_vs_knock_limited_spark.md",
-      "in_degree": 6,
+      "in_degree": 11,
       "out_degree": 6,
-      "pagerank": 0.055519,
-      "betweenness": 0.121673,
+      "pagerank": 0.047609,
+      "betweenness": 0.143331,
       "community": 3
+    },
+    {
+      "id": "methanol_fuel_calibration",
+      "title": "Pure Methanol (M100) Fuel Calibration: Extreme Latent Heat, Fuel Volume, and Safety",
+      "domain": "12-alt-fuels",
+      "kind": "fuel",
+      "profiles": [
+        "alt-fuel",
+        "motorsport"
+      ],
+      "ecu_families": [
+        "standalone",
+        "all"
+      ],
+      "keywords": [
+        "methanol",
+        "M100",
+        "CH3OH",
+        "stoichiometry 6.45",
+        "latent heat",
+        "charge cooling",
+        "methanol lambda",
+        "mechanical fuel pump",
+        "oil dilution",
+        "corrosion",
+        "invisible flame",
+        "Alcohol-O2"
+      ],
+      "sources": [
+        "alt_fuels_encyclopedia",
+        "fueltech_manuals",
+        "injector_dynamics_library",
+        "link_pclink_help",
+        "heywood_ice_fundamentals"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Covers pure methanol (M100) stoichiometry (6.45), massive 1100 kJ/kg latent heat cooling, 2.2-2.5x fuel flow sizing, rich torque-curve width, crankcase dilution, and corrosion/fire safety.",
+      "path": "topics/12-alt-fuels/methanol_fuel_calibration.md",
+      "in_degree": 0,
+      "out_degree": 4,
+      "pagerank": 0.012719,
+      "betweenness": 0.001158,
+      "community": 1
+    },
+    {
+      "id": "misfire_detection_crank_acceleration",
+      "title": "Misfire Detection via Crankshaft Angular Acceleration and Diagnostic Filtering",
+      "domain": "09-closed-loop-diag",
+      "kind": "control",
+      "profiles": [
+        "si",
+        "diesel",
+        "hev",
+        "alt-fuel",
+        "motorsport"
+      ],
+      "ecu_families": [
+        "all"
+      ],
+      "keywords": [
+        "misfire detection",
+        "P0300",
+        "P0301",
+        "crank acceleration",
+        "roughness",
+        "segment time",
+        "flywheel adaptation",
+        "rough road",
+        "lightweight flywheel",
+        "cylinder cut",
+        "catalyst protection"
+      ],
+      "sources": [
+        "bosch_gasoline_mgmt",
+        "bosch_funktionsrahmen",
+        "kiencke_nielsen_acs",
+        "isermann_engine_control",
+        "denton_automotive_diagnostics"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Explains crankshaft segment-time angular acceleration misfire detection, tooth-wheel mechanical tolerance learning, rough-road filtering, and mandatory catalyst-saving injector cutoff.",
+      "path": "topics/09-closed-loop-diag/misfire_detection_crank_acceleration.md",
+      "in_degree": 0,
+      "out_degree": 4,
+      "pagerank": 0.013914,
+      "betweenness": 0.006994,
+      "community": 6
+    },
+    {
+      "id": "obd_rationality_checks_and_limp_home",
+      "title": "OBD-II / UDS Sensor Rationality Checks, Plausibility Monitors, and Limp-Home Strategies",
+      "domain": "09-closed-loop-diag",
+      "kind": "safety",
+      "profiles": [
+        "si",
+        "diesel",
+        "hev",
+        "alt-fuel",
+        "motorsport"
+      ],
+      "ecu_families": [
+        "all"
+      ],
+      "keywords": [
+        "OBD-II",
+        "UDS",
+        "DTC",
+        "rationality check",
+        "plausibility",
+        "limp home",
+        "failsafe",
+        "P0101",
+        "P0068",
+        "P0234",
+        "substitute value",
+        "fault reaction",
+        "diagnostic monitor"
+      ],
+      "sources": [
+        "bosch_gasoline_mgmt",
+        "bosch_fundamentals_reif",
+        "denton_automotive_diagnostics",
+        "link_pclink_help",
+        "emtron_manuals",
+        "mxt_me7_med17_docs"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Defines electrical range checks, cross-sensor physics plausibility monitors (MAF/MAP/TPS, boost deviation, torque), substitute fallback models, and structured limp-home degradation levels.",
+      "path": "topics/09-closed-loop-diag/obd_rationality_checks_and_limp_home.md",
+      "in_degree": 0,
+      "out_degree": 4,
+      "pagerank": 0.012614,
+      "betweenness": 0.003106,
+      "community": 2
     },
     {
       "id": "oem_torque_structure_coordination",
@@ -1203,11 +1929,11 @@
       "updated": "2026-12-03",
       "summary_l0": "Maps the unified OEM torque-coordination pipeline from pedal Driver Wish through arbitrated limiters and spark/lambda efficiency cascades into slow air-path and fast spark-path actuators.",
       "path": "topics/07-torque-dbw-idle/oem_torque_structure_coordination.md",
-      "in_degree": 3,
+      "in_degree": 6,
       "out_degree": 5,
-      "pagerank": 0.032629,
-      "betweenness": 0.025716,
-      "community": 3
+      "pagerank": 0.029138,
+      "betweenness": 0.074221,
+      "community": 2
     },
     {
       "id": "oem_vve_and_mapped_points",
@@ -1254,8 +1980,8 @@
       "path": "topics/03-airflow-load/oem_vve_and_mapped_points.md",
       "in_degree": 1,
       "out_degree": 3,
-      "pagerank": 0.019419,
-      "betweenness": 0.012509,
+      "pagerank": 0.012204,
+      "betweenness": 0.00805,
       "community": 1
     },
     {
@@ -1294,11 +2020,51 @@
       "updated": "2026-12-03",
       "summary_l0": "Relates geometric vs effective compression and expansion ratios across Otto, Atkinson, and Miller cycles to thermal efficiency, pumping losses, and knock margin.",
       "path": "topics/01-physics-combustion/otto_atkinson_miller_cycles.md",
-      "in_degree": 5,
+      "in_degree": 7,
       "out_degree": 3,
-      "pagerank": 0.025871,
-      "betweenness": 0.002973,
+      "pagerank": 0.020629,
+      "betweenness": 0.059005,
       "community": 4
+    },
+    {
+      "id": "regenerative_braking_torque_blending",
+      "title": "Regenerative Braking Torque Blending, Battery Charge Limits, and Stability Integration",
+      "domain": "11-hybrids-hev-phev",
+      "kind": "control",
+      "profiles": [
+        "hev"
+      ],
+      "ecu_families": [
+        "hev_supervisor",
+        "all"
+      ],
+      "keywords": [
+        "regenerative braking",
+        "brake blending",
+        "friction brake",
+        "BMS charge limit",
+        "ABS",
+        "ESP",
+        "pedal feel",
+        "one-pedal",
+        "fade-out speed",
+        "series blending",
+        "parallel blending"
+      ],
+      "sources": [
+        "bosch_fundamentals_reif",
+        "hev_control_encyclopedia",
+        "nrel_fastsim_docs",
+        "kiencke_nielsen_acs"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Explains series vs parallel regenerative brake blending with hydraulic friction brakes, BMS charge-power/SOC/temperature derating, low-speed fade-out, and instant ABS/ESP regen cutoff.",
+      "path": "topics/11-hybrids-hev-phev/regenerative_braking_torque_blending.md",
+      "in_degree": 1,
+      "out_degree": 2,
+      "pagerank": 0.00919,
+      "betweenness": 0.000617,
+      "community": 7
     },
     {
       "id": "si_combustion_phasing_mfb50",
@@ -1336,11 +2102,11 @@
       "updated": "2026-12-03",
       "summary_l0": "Explains SI flame kernel development, turbulent burn duration, Wiebe heat release, and why placing MFB50 near 7-10 deg ATDC achieves Minimum advance for Best Torque (MBT).",
       "path": "topics/01-physics-combustion/si_combustion_phasing_mfb50.md",
-      "in_degree": 9,
+      "in_degree": 10,
       "out_degree": 3,
-      "pagerank": 0.044194,
-      "betweenness": 0.048501,
-      "community": 2
+      "pagerank": 0.030337,
+      "betweenness": 0.044733,
+      "community": 3
     },
     {
       "id": "speed_density_ve_model",
@@ -1384,10 +2150,10 @@
       "updated": "2026-12-03",
       "summary_l0": "Computes cylinder air mass from MAP, displacement, VE, and blended IAT/ECT charge temperature, including manifold filling dynamics and barometric pressure corrections.",
       "path": "topics/03-airflow-load/speed_density_ve_model.md",
-      "in_degree": 11,
+      "in_degree": 13,
       "out_degree": 4,
-      "pagerank": 0.053226,
-      "betweenness": 0.096618,
+      "pagerank": 0.038068,
+      "betweenness": 0.069633,
       "community": 1
     },
     {
@@ -1429,10 +2195,10 @@
       "updated": "2026-12-03",
       "summary_l0": "Establishes physics-based steady-state lambda targets across idle, stoichiometric cruise, NA/boosted WOT, EGT component protection, and per-cylinder fueling trim.",
       "path": "topics/04-fueling-si/steady_state_lambda_targeting.md",
-      "in_degree": 6,
+      "in_degree": 11,
       "out_degree": 6,
-      "pagerank": 0.055568,
-      "betweenness": 0.095466,
+      "pagerank": 0.044746,
+      "betweenness": 0.072878,
       "community": 1
     },
     {
@@ -1473,9 +2239,9 @@
       "path": "topics/08-forced-induction/supercharger_roots_twinscrew_centrifugal.md",
       "in_degree": 1,
       "out_degree": 6,
-      "pagerank": 0.028682,
-      "betweenness": 0.020841,
-      "community": 3
+      "pagerank": 0.017841,
+      "betweenness": 0.012737,
+      "community": 4
     },
     {
       "id": "transmission_esp_torque_intervention",
@@ -1517,11 +2283,11 @@
       "updated": "2026-12-03",
       "summary_l0": "Explains CAN-bus fast/slow torque requests from AT/DCT transmissions and ESP/TCS stability controllers, upshift cuts, downshift rev-match blips, and clutch-pressure safety.",
       "path": "topics/07-torque-dbw-idle/transmission_esp_torque_intervention.md",
-      "in_degree": 1,
+      "in_degree": 3,
       "out_degree": 3,
-      "pagerank": 0.018808,
-      "betweenness": 0.001446,
-      "community": 3
+      "pagerank": 0.016311,
+      "betweenness": 0.03871,
+      "community": 2
     },
     {
       "id": "turbo_compressor_turbine_maps",
@@ -1563,11 +2329,11 @@
       "updated": "2026-12-03",
       "summary_l0": "Covers compressor and turbine map physics (corrected flow, PR, surge, choke, efficiency), isentropic charge heating, intercooler effectiveness, EMP/MAP power balance, and scroll/VGT/e-turbo architectures.",
       "path": "topics/08-forced-induction/turbo_compressor_turbine_maps.md",
-      "in_degree": 3,
+      "in_degree": 4,
       "out_degree": 5,
-      "pagerank": 0.026522,
-      "betweenness": 0.01035,
-      "community": 5
+      "pagerank": 0.019379,
+      "betweenness": 0.01954,
+      "community": 4
     },
     {
       "id": "vvl_vvel_valvetronic_lift_control",
@@ -1615,8 +2381,8 @@
       "path": "topics/06-valvetrain-vvt-vvl/vvl_vvel_valvetronic_lift_control.md",
       "in_degree": 0,
       "out_degree": 5,
-      "pagerank": 0.025541,
-      "betweenness": 0.006423,
+      "pagerank": 0.016185,
+      "betweenness": 0.004952,
       "community": 4
     },
     {
@@ -1663,8 +2429,8 @@
       "path": "topics/06-valvetrain-vvt-vvl/vvt_cam_phasing_overlap_iegr.md",
       "in_degree": 3,
       "out_degree": 6,
-      "pagerank": 0.035514,
-      "betweenness": 0.031509,
+      "pagerank": 0.022329,
+      "betweenness": 0.020104,
       "community": 4
     },
     {
@@ -1713,10 +2479,10 @@
       "updated": "2026-12-03",
       "summary_l0": "Models intake-port liquid fuel film deposition (X) and evaporation time constant (tau) plus asynchronous tip-in enrichment so rapid throttle transients avoid lean stumbles and rich overshoots.",
       "path": "topics/04-fueling-si/wall_wetting_transient_fuel.md",
-      "in_degree": 1,
+      "in_degree": 3,
       "out_degree": 4,
-      "pagerank": 0.021143,
-      "betweenness": 0.002385,
+      "pagerank": 0.017245,
+      "betweenness": 0.007086,
       "community": 1
     },
     {
@@ -1758,11 +2524,56 @@
       "updated": "2026-12-03",
       "summary_l0": "Covers wastegate actuator mechanics, fail-safe 3-port/4-port and CO2 dome plumbing, base feedforward WGDC calibration before PID, anti-windup staging, and multi-axis boost trims.",
       "path": "topics/08-forced-induction/wastegate_feedforward_pid_boost_control.md",
-      "in_degree": 3,
+      "in_degree": 5,
       "out_degree": 6,
-      "pagerank": 0.038803,
-      "betweenness": 0.046906,
-      "community": 5
+      "pagerank": 0.029168,
+      "betweenness": 0.037601,
+      "community": 2
+    },
+    {
+      "id": "water_methanol_injection_failsafes",
+      "title": "Water-Methanol Injection (WMI): Mix Ratios, Nozzle Physics, and Mandatory Failsafe Integration",
+      "domain": "12-alt-fuels",
+      "kind": "safety",
+      "profiles": [
+        "alt-fuel",
+        "si",
+        "diesel",
+        "motorsport"
+      ],
+      "ecu_families": [
+        "all"
+      ],
+      "keywords": [
+        "water methanol injection",
+        "WMI",
+        "meth kit",
+        "50/50",
+        "water injection",
+        "charge cooling",
+        "IAT drop",
+        "flow sensor",
+        "failsafe",
+        "boost cut",
+        "map switch",
+        "hydrolock",
+        "check valve"
+      ],
+      "sources": [
+        "alt_fuels_encyclopedia",
+        "maxxecu_webhelp",
+        "link_pclink_help",
+        "emtron_manuals",
+        "heywood_ice_fundamentals"
+      ],
+      "updated": "2026-12-03",
+      "summary_l0": "Covers water-methanol injection ratios (50/50 vs 100% water/meth), charge cooling vs fueling offset, nozzle atomization, and non-negotiable flow-sensor ECU failsafes to prevent instant detonation on pump failure.",
+      "path": "topics/12-alt-fuels/water_methanol_injection_failsafes.md",
+      "in_degree": 0,
+      "out_degree": 5,
+      "pagerank": 0.015484,
+      "betweenness": 0.002358,
+      "community": 2
     }
   ],
   "edges": [
@@ -1771,6 +2582,30 @@
       "target": "crank_cam_triggers_sync",
       "type": "related_to",
       "note": "Sensor readings are sampled synchronously or on fixed timebases alongside engine phase to compute cylinder charge."
+    },
+    {
+      "source": "bosch_edc_torque_smoke_iq_chain",
+      "target": "airflow_pressure_temp_sensors",
+      "type": "depends_on",
+      "note": "MAF and MAP measurements supply real-time cylinder air mass for the Smoke/Lambda limiter."
+    },
+    {
+      "source": "bosch_edc_torque_smoke_iq_chain",
+      "target": "diesel_soi_duration_eoi_calibration",
+      "type": "depends_on",
+      "note": "Final arbitrated IQ feeds directly into Duration and SOI tables; truthful duration scaling keeps torque and smoke limits exact."
+    },
+    {
+      "source": "bosch_edc_torque_smoke_iq_chain",
+      "target": "diesel_vgt_egr_dpf_scr_aftertreatment",
+      "type": "affects",
+      "note": "Requested IQ and smoke-limited air mass govern VGT boost targets, EGR shutoff, and soot loading on the DPF."
+    },
+    {
+      "source": "bosch_edc_torque_smoke_iq_chain",
+      "target": "oem_torque_structure_coordination",
+      "type": "related_to",
+      "note": "EDC16/EDC17/MD1 adopt the same unified torque-based arbitration paradigm as Bosch Motronic gasoline ECUs."
     },
     {
       "source": "bov_recirc_and_fi_thermal_protection",
@@ -1815,6 +2650,36 @@
       "note": "Phaser tracking accuracy and slew rate determine whether commanded cam overlap targets are realized cleanly during transients."
     },
     {
+      "source": "catalyst_egt_thermal_models",
+      "target": "lambda_o2_egt_knock_flex_sensors",
+      "type": "depends_on",
+      "note": "Physical EGT probes (during dyno model validation) and pre/post-cat O2 sensors anchor thermal and oxygen-storage models."
+    },
+    {
+      "source": "catalyst_egt_thermal_models",
+      "target": "steady_state_lambda_targeting",
+      "type": "depends_on",
+      "note": "Fuel enrichment lowers exhaust enthalpy while stoichiometric control governs catalytic converter exothermic oxidation."
+    },
+    {
+      "source": "catalyst_egt_thermal_models",
+      "target": "mbt_vs_knock_limited_spark",
+      "type": "depends_on",
+      "note": "Ignition retard relative to MBT (dSpark) is the single strongest driver of rising exhaust gas temperature."
+    },
+    {
+      "source": "catalyst_egt_thermal_models",
+      "target": "steady_state_lambda_targeting",
+      "type": "affects",
+      "note": "Modeled or measured EGT exceeding thermal thresholds triggers mandatory component-protection fuel enrichment (KFLBTS)."
+    },
+    {
+      "source": "catalyst_egt_thermal_models",
+      "target": "bov_recirc_and_fi_thermal_protection",
+      "type": "constrained_by",
+      "note": "Turbine inlet and catalyst substrate temperature ceilings impose hard upper limits on sustained boost and spark retard."
+    },
+    {
       "source": "closed_loop_knock_octane_learning",
       "target": "knock_detection_windowing_filtering",
       "type": "depends_on",
@@ -1837,6 +2702,30 @@
       "target": "steady_state_lambda_targeting",
       "type": "affects",
       "note": "Sustained knock retard triggers protective fuel enrichment (e.g., Bosch KFFDLBTS) to cool end-gas and exhaust valves."
+    },
+    {
+      "source": "closed_loop_lambda_stft_ltft",
+      "target": "lambda_o2_egt_knock_flex_sensors",
+      "type": "depends_on",
+      "note": "Wideband/narrowband heater readiness, exhaust leak integrity, and accurate CAN/analog scaling are mandatory before enabling closed-loop fuel."
+    },
+    {
+      "source": "closed_loop_lambda_stft_ltft",
+      "target": "steady_state_lambda_targeting",
+      "type": "depends_on",
+      "note": "Closed-loop feedback tracks the commanded steady-state lambda target surface."
+    },
+    {
+      "source": "closed_loop_lambda_stft_ltft",
+      "target": "wall_wetting_transient_fuel",
+      "type": "depends_on",
+      "note": "Open-loop wall-wetting must handle rapid tip-in/tip-out because exhaust transport delay prevents closed-loop O2 from catching fast transients."
+    },
+    {
+      "source": "closed_loop_lambda_stft_ltft",
+      "target": "catalyst_egt_thermal_models",
+      "type": "affects",
+      "note": "Holding lambda tightly around 1.00 (with narrowband/wideband oscillation) sustains peak three-way catalyst oxygen storage and conversion efficiency."
     },
     {
       "source": "crank_cam_triggers_sync",
@@ -1881,6 +2770,96 @@
       "note": "Cold-start cranking and ASE physically compensate for initial formation of the cold intake-port fuel film."
     },
     {
+      "source": "crdi_rail_pressure_multi_injection",
+      "target": "crank_cam_triggers_sync",
+      "type": "depends_on",
+      "note": "Exact 720-deg crank/cam synchronization phases pilot, main, and post injection events relative to TDC."
+    },
+    {
+      "source": "crdi_rail_pressure_multi_injection",
+      "target": "airflow_pressure_temp_sensors",
+      "type": "depends_on",
+      "note": "High-pressure rail sensor (0-2500+ bar) and fuel temperature sensor feedback close the CRDI pressure loop."
+    },
+    {
+      "source": "crdi_rail_pressure_multi_injection",
+      "target": "diesel_soi_duration_eoi_calibration",
+      "type": "affects",
+      "note": "Higher rail pressure raises instantaneous mass flow (~sqrt(P_rail)), shortening injection duration for a fixed IQ."
+    },
+    {
+      "source": "crdi_rail_pressure_multi_injection",
+      "target": "diesel_ci_combustion_ignition_delay",
+      "type": "affects",
+      "note": "Pilot injection pre-heats the chamber to slash main ignition delay and noise, while higher rail pressure shrinks spray droplet size."
+    },
+    {
+      "source": "diesel_ci_combustion_ignition_delay",
+      "target": "diesel_soi_duration_eoi_calibration",
+      "type": "affects",
+      "note": "Ignition delay duration directly governs where Start of Injection (SOI) must be placed to phase peak pressure safely near 10-15 deg ATDC."
+    },
+    {
+      "source": "diesel_ci_combustion_ignition_delay",
+      "target": "diesel_vgt_egr_dpf_scr_aftertreatment",
+      "type": "tradeoff_with",
+      "note": "Raising flame temperature cuts soot/smoke and BSFC but exponentially increases thermal NOx; cooled EGR reverses the trade-off."
+    },
+    {
+      "source": "diesel_ci_combustion_ignition_delay",
+      "target": "otto_atkinson_miller_cycles",
+      "type": "related_to",
+      "note": "Diesel engines operate unthrottled at high compression ratio (15-19:1) and overall lean lambda, giving superior part-load thermal efficiency."
+    },
+    {
+      "source": "diesel_soi_duration_eoi_calibration",
+      "target": "crdi_rail_pressure_multi_injection",
+      "type": "depends_on",
+      "note": "Injector duration maps are strictly indexed by commanded rail pressure and IQ."
+    },
+    {
+      "source": "diesel_soi_duration_eoi_calibration",
+      "target": "diesel_ci_combustion_ignition_delay",
+      "type": "depends_on",
+      "note": "Ignition delay shifts actual Start of Combustion (SOC) later than SOI, governing PCP and combustion noise."
+    },
+    {
+      "source": "diesel_soi_duration_eoi_calibration",
+      "target": "bosch_edc_torque_smoke_iq_chain",
+      "type": "affects",
+      "note": "True IQ-to-duration calibration anchors the physical accuracy of the entire torque and smoke limiting chain."
+    },
+    {
+      "source": "diesel_soi_duration_eoi_calibration",
+      "target": "diesel_vgt_egr_dpf_scr_aftertreatment",
+      "type": "affects",
+      "note": "Late EOI raises exhaust temperature sharply, threatening VGT vanes and elevating soot load on the DPF."
+    },
+    {
+      "source": "diesel_vgt_egr_dpf_scr_aftertreatment",
+      "target": "bosch_edc_torque_smoke_iq_chain",
+      "type": "depends_on",
+      "note": "IQ and smoke-limited air mass define VGT boost targets, EGR shutoff thresholds, and DPF soot generation rates."
+    },
+    {
+      "source": "diesel_vgt_egr_dpf_scr_aftertreatment",
+      "target": "turbo_compressor_turbine_maps",
+      "type": "depends_on",
+      "note": "VGT vane geometry dynamically shifts turbine swallowing capacity, EMP, and compressor operating line."
+    },
+    {
+      "source": "diesel_vgt_egr_dpf_scr_aftertreatment",
+      "target": "diesel_ci_combustion_ignition_delay",
+      "type": "affects",
+      "note": "EGR dilution reduces oxygen concentration and peak flame temperature, cutting NOx while lengthening ignition delay slightly."
+    },
+    {
+      "source": "diesel_vgt_egr_dpf_scr_aftertreatment",
+      "target": "bov_recirc_and_fi_thermal_protection",
+      "type": "constrained_by",
+      "note": "VGT vane thermal warping (~850 C EGT) and shaft overspeed define hard operating limits."
+    },
+    {
       "source": "electronic_throttle_dbw_control",
       "target": "airflow_pressure_temp_sensors",
       "type": "depends_on",
@@ -1903,6 +2882,48 @@
       "target": "oem_torque_structure_coordination",
       "type": "affects",
       "note": "DBW decouples accelerator pedal angle from throttle blade opening so the ECU can coordinate torque, cruise, idle, and traction."
+    },
+    {
+      "source": "ethanol_e85_flex_fuel_blending",
+      "target": "lambda_o2_egt_knock_flex_sensors",
+      "type": "depends_on",
+      "note": "Capacitive ethanol-content sensor (50-150 Hz) and fuel temperature output drive live flex-fuel blending."
+    },
+    {
+      "source": "ethanol_e85_flex_fuel_blending",
+      "target": "injector_characterization_spw",
+      "type": "depends_on",
+      "note": "E85 demands ~34-40% more fuel mass (and ~28-33% more volume), requiring verified injector headroom (IDC <= 85%) and fuel pump capacity."
+    },
+    {
+      "source": "ethanol_e85_flex_fuel_blending",
+      "target": "speed_density_ve_model",
+      "type": "depends_on",
+      "note": "Accurate E0 baseline VE lets modeled-fuel ECUs shift stoichiometry and fuel density automatically across E0-E85."
+    },
+    {
+      "source": "ethanol_e85_flex_fuel_blending",
+      "target": "mbt_vs_knock_limited_spark",
+      "type": "depends_on",
+      "note": "E0 knock-limited and E85 MBT-limited spark maps must both be dyno-validated before blending across ethanol %."
+    },
+    {
+      "source": "ethanol_e85_flex_fuel_blending",
+      "target": "cranking_ase_wue_dfco",
+      "type": "depends_on",
+      "note": "Ethanol lacks gasoline's low-boiling fractions, requiring dedicated cold-cranking, ASE, and WUE multipliers below 20 C."
+    },
+    {
+      "source": "ethanol_e85_flex_fuel_blending",
+      "target": "knock_detonation_lspi_physics",
+      "type": "affects",
+      "note": "High octane sensitivity and 2.4x higher latent heat of vaporization dramatically suppress end-gas autoignition and LSPI."
+    },
+    {
+      "source": "ethanol_e85_flex_fuel_blending",
+      "target": "wastegate_feedforward_pid_boost_control",
+      "type": "affects",
+      "note": "Flex-fuel blending scales boost targets safely upward as ethanol percentage rises from E0 to E85."
     },
     {
       "source": "fuel_injectors_coils_actuators",
@@ -1963,6 +2984,66 @@
       "target": "gas_exchange_volumetric_efficiency",
       "type": "affects",
       "note": "Injecting inside the cylinder after IVC/EVC eliminates port air displacement and permits pure-air turbo scavenging."
+    },
+    {
+      "source": "hybrid_energy_management_soc_ecms",
+      "target": "hybrid_topologies_p0_p4_powersplit",
+      "type": "depends_on",
+      "note": "Energy management degrees of freedom depend on whether the topology allows ICE speed decoupling and mechanical disconnect."
+    },
+    {
+      "source": "hybrid_energy_management_soc_ecms",
+      "target": "oem_torque_structure_coordination",
+      "type": "depends_on",
+      "note": "Fast torque split dispatches synchronized torque commands to the ICE torque coordinator and electric inverter."
+    },
+    {
+      "source": "hybrid_energy_management_soc_ecms",
+      "target": "hybrid_ice_start_stop_catalyst_thermal",
+      "type": "affects",
+      "note": "Energy management ICE-on/ICE-off power thresholds and hysteresis govern engine start-stop frequency."
+    },
+    {
+      "source": "hybrid_energy_management_soc_ecms",
+      "target": "regenerative_braking_torque_blending",
+      "type": "affects",
+      "note": "Target SOC headroom and BMS charge-power limits bound maximum allowable regenerative braking energy."
+    },
+    {
+      "source": "hybrid_ice_start_stop_catalyst_thermal",
+      "target": "hybrid_energy_management_soc_ecms",
+      "type": "depends_on",
+      "note": "Energy management triggers ICE start/stop transitions while thermal states override EV-only requests."
+    },
+    {
+      "source": "hybrid_ice_start_stop_catalyst_thermal",
+      "target": "cranking_ase_wue_dfco",
+      "type": "depends_on",
+      "note": "Rapid hybrid ICE cranking relies on synchronized high-speed fuel/spark initiation with minimal flare or misfire."
+    },
+    {
+      "source": "hybrid_ice_start_stop_catalyst_thermal",
+      "target": "catalyst_egt_thermal_models",
+      "type": "depends_on",
+      "note": "Hybrid engines cool off rapidly during EV gliding, requiring thermal models to trigger catalyst light-off and protect against cold WOT emissions."
+    },
+    {
+      "source": "hybrid_ice_start_stop_catalyst_thermal",
+      "target": "transmission_esp_torque_intervention",
+      "type": "related_to",
+      "note": "Coordinating K0 clutch slip, traction motor torque compensation, and ICE first-fire torque eliminates launch/restart jerk."
+    },
+    {
+      "source": "hybrid_topologies_p0_p4_powersplit",
+      "target": "hybrid_energy_management_soc_ecms",
+      "type": "affects",
+      "note": "Drivetrain topology dictates whether ICE speed is mechanically coupled to wheel speed or decoupled onto an optimal operating line (OOL)."
+    },
+    {
+      "source": "hybrid_topologies_p0_p4_powersplit",
+      "target": "otto_atkinson_miller_cycles",
+      "type": "related_to",
+      "note": "Series and power-split hybrids pair e-motors with high-expansion-ratio Atkinson-cycle ICEs because electric torque fills low-RPM deficits."
     },
     {
       "source": "idle_speed_airflow_spark_reserve",
@@ -2091,6 +3172,30 @@
       "note": "All feedback sensors require clean reference grounding, exhaust-leak-free installation, and fault-range validation."
     },
     {
+      "source": "lpg_cng_gaseous_liquid_injection",
+      "target": "injector_characterization_spw",
+      "type": "depends_on",
+      "note": "Gaseous injectors require larger orifices, slower dead-times (2-4 ms typical), and continuous reducer differential-pressure and gas-temperature density compensation."
+    },
+    {
+      "source": "lpg_cng_gaseous_liquid_injection",
+      "target": "speed_density_ve_model",
+      "type": "depends_on",
+      "note": "Gaseous fuel displaces 4-10% of intake port air volume, reducing effective air VE compared to liquid gasoline."
+    },
+    {
+      "source": "lpg_cng_gaseous_liquid_injection",
+      "target": "mbt_vs_knock_limited_spark",
+      "type": "depends_on",
+      "note": "Higher octane (105-120+ RON) and slower laminar flame speed of LPG/CNG allow and require extra low/mid-RPM spark advance."
+    },
+    {
+      "source": "lpg_cng_gaseous_liquid_injection",
+      "target": "wall_wetting_transient_fuel",
+      "type": "related_to",
+      "note": "Pure gaseous injection produces zero intake-port liquid fuel film, drastically reducing transient tip-in enrichment needs."
+    },
+    {
       "source": "maf_alpha_n_hybrid_load",
       "target": "airflow_pressure_temp_sensors",
       "type": "depends_on",
@@ -2149,6 +3254,78 @@
       "target": "knock_detonation_lspi_physics",
       "type": "constrained_by",
       "note": "High-load spark advance on pump gasoline is normally bounded by end-gas knock onset rather than MBT."
+    },
+    {
+      "source": "methanol_fuel_calibration",
+      "target": "injector_characterization_spw",
+      "type": "depends_on",
+      "note": "M100 demands ~2.2-2.5x gasoline fuel mass flow, typically requiring staged dual-rail injectors or mechanical pumps with strict flow characterization."
+    },
+    {
+      "source": "methanol_fuel_calibration",
+      "target": "steady_state_lambda_targeting",
+      "type": "depends_on",
+      "note": "Always calibrate M100 in lambda (wideband native); M100 delivers strong torque across a wide rich lambda window (0.65-0.80) for extreme cooling."
+    },
+    {
+      "source": "methanol_fuel_calibration",
+      "target": "mbt_vs_knock_limited_spark",
+      "type": "depends_on",
+      "note": "Very high octane (~109+ RON) and charge cooling let boosted M100 engines reach true MBT; dyno torque verification is mandatory to avoid over-advance."
+    },
+    {
+      "source": "methanol_fuel_calibration",
+      "target": "knock_detonation_lspi_physics",
+      "type": "affects",
+      "note": "Methanol's ~1100 kJ/kg latent heat of vaporization (~3x gasoline) plus 2.3x injected mass produces massive charge cooling, often eliminating the need for an intercooler in drag racing."
+    },
+    {
+      "source": "misfire_detection_crank_acceleration",
+      "target": "crank_cam_triggers_sync",
+      "type": "depends_on",
+      "note": "High-resolution crank tooth timing (e.g. 60-2 / 36-2) and 720-deg cylinder phase sync are essential to measure per-cylinder firing acceleration."
+    },
+    {
+      "source": "misfire_detection_crank_acceleration",
+      "target": "si_combustion_phasing_mfb50",
+      "type": "depends_on",
+      "note": "Normal combustion torque pulses accelerate the crank each firing segment; delayed or failed combustion drops segment acceleration."
+    },
+    {
+      "source": "misfire_detection_crank_acceleration",
+      "target": "catalyst_egt_thermal_models",
+      "type": "affects",
+      "note": "Persistent misfire triggers protective fuel-injector cut on the dead cylinder to prevent exothermic catalyst meltdown."
+    },
+    {
+      "source": "misfire_detection_crank_acceleration",
+      "target": "closed_loop_lambda_stft_ltft",
+      "type": "affects",
+      "note": "Misfire dumps unburned oxygen into exhaust, fooling wideband O2 into reading lean unless misfire monitoring flags or cuts the cylinder."
+    },
+    {
+      "source": "obd_rationality_checks_and_limp_home",
+      "target": "airflow_pressure_temp_sensors",
+      "type": "depends_on",
+      "note": "Range and cross-sensor plausibility checks validate MAF, MAP, Baro, TPS, PPS, IAT, and ECT continuously."
+    },
+    {
+      "source": "obd_rationality_checks_and_limp_home",
+      "target": "electronic_throttle_dbw_control",
+      "type": "depends_on",
+      "note": "Throttle/pedal rationality and tracking faults drive the highest-priority limp-home reactions."
+    },
+    {
+      "source": "obd_rationality_checks_and_limp_home",
+      "target": "oem_torque_structure_coordination",
+      "type": "depends_on",
+      "note": "Model-based torque plausibility (Level 2 monitoring) cross-checks airflow, spark, and pedal demand."
+    },
+    {
+      "source": "obd_rationality_checks_and_limp_home",
+      "target": "bov_recirc_and_fi_thermal_protection",
+      "type": "related_to",
+      "note": "Boost positive/negative deviation monitors and thermal cuts share the ECU fault-reaction matrix."
     },
     {
       "source": "oem_torque_structure_coordination",
@@ -2215,6 +3392,18 @@
       "target": "si_combustion_phasing_mfb50",
       "type": "tradeoff_with",
       "note": "High geometric compression improves ideal thermal efficiency but can force knock-limited spark retard past MBT."
+    },
+    {
+      "source": "regenerative_braking_torque_blending",
+      "target": "hybrid_energy_management_soc_ecms",
+      "type": "depends_on",
+      "note": "Battery SOC headroom and BMS charge-power limits bound maximum permissible regenerative braking torque."
+    },
+    {
+      "source": "regenerative_braking_torque_blending",
+      "target": "transmission_esp_torque_intervention",
+      "type": "related_to",
+      "note": "ABS/ESP stability controllers coordinate instantaneous regenerative torque cutoff during wheel lockup or yaw events."
     },
     {
       "source": "si_combustion_phasing_mfb50",
@@ -2503,6 +3692,36 @@
       "target": "turbo_compressor_turbine_maps",
       "type": "affects",
       "note": "Commanded boost pressure ratio and flow rate determine where the turbocharger operates relative to surge and choke limits."
+    },
+    {
+      "source": "water_methanol_injection_failsafes",
+      "target": "airflow_pressure_temp_sensors",
+      "type": "depends_on",
+      "note": "MAP/MAF load tracking and post-nozzle IAT behavior govern WMI activation and thermal monitoring."
+    },
+    {
+      "source": "water_methanol_injection_failsafes",
+      "target": "wastegate_feedforward_pid_boost_control",
+      "type": "depends_on",
+      "note": "WMI failsafe must immediately drop boost target to safe pump-gas levels upon any flow loss."
+    },
+    {
+      "source": "water_methanol_injection_failsafes",
+      "target": "mbt_vs_knock_limited_spark",
+      "type": "depends_on",
+      "note": "Extra spark advance gained from WMI must live in a dedicated WMI-active trim table that drops instantaneously to 0 deg if WMI flow fails."
+    },
+    {
+      "source": "water_methanol_injection_failsafes",
+      "target": "knock_detonation_lspi_physics",
+      "type": "affects",
+      "note": "Water's massive 2260 kJ/kg latent heat and steam inert dilution suppress end-gas autoignition and lower peak cylinder temperatures."
+    },
+    {
+      "source": "water_methanol_injection_failsafes",
+      "target": "steady_state_lambda_targeting",
+      "type": "affects",
+      "note": "Methanol in a WMI mix contributes real combustible fuel mass (~10-25% of WOT fuel), shifting delivered lambda richly unless accounted for."
     }
   ]
 }

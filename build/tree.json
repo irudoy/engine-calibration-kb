@@ -744,8 +744,93 @@
         "motorsport"
       ],
       "summary": "STFT/LTFT lambda control, exhaust transport delay, catalyst and EGT thermal models, misfire detection, OBD-II/UDS rationality checks, limp-home strategies.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 4,
+      "topics": [
+        {
+          "id": "catalyst_egt_thermal_models",
+          "title": "Exhaust Gas Temperature (EGT) and Three-Way Catalyst Thermal Models",
+          "kind": "model",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Models steady-state and transient exhaust/catalyst temperatures from load, spark efficiency, and lambda for component protection enrichment, light-off control, and TWC diagnostics.",
+          "path": "topics/09-closed-loop-diag/catalyst_egt_thermal_models.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "closed_loop_lambda_stft_ltft",
+          "title": "Closed-Loop Lambda Control: STFT/LTFT Adaptation and Exhaust Transport Delay",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers closed-loop STFT/LTFT fuel trim control, flow-dependent exhaust transport delay stability limits, narrowband vs wideband PID tuning, and safe authority clamping.",
+          "path": "topics/09-closed-loop-diag/closed_loop_lambda_stft_ltft.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "misfire_detection_crank_acceleration",
+          "title": "Misfire Detection via Crankshaft Angular Acceleration and Diagnostic Filtering",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Explains crankshaft segment-time angular acceleration misfire detection, tooth-wheel mechanical tolerance learning, rough-road filtering, and mandatory catalyst-saving injector cutoff.",
+          "path": "topics/09-closed-loop-diag/misfire_detection_crank_acceleration.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "obd_rationality_checks_and_limp_home",
+          "title": "OBD-II / UDS Sensor Rationality Checks, Plausibility Monitors, and Limp-Home Strategies",
+          "kind": "safety",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Defines electrical range checks, cross-sensor physics plausibility monitors (MAF/MAP/TPS, boost deviation, torque), substitute fallback models, and structured limp-home degradation levels.",
+          "path": "topics/09-closed-loop-diag/obd_rationality_checks_and_limp_home.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "10-diesel-ci",
@@ -754,8 +839,94 @@
         "diesel"
       ],
       "summary": "CI combustion and ignition delay, CRDI rail pressure, pilot/main/post injection, SOI and duration maps, Driver Wish/Torque/Smoke/IQ limiters, VGT/VNT, HP/LP EGR, DPF/DOC/SCR.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 5,
+      "topics": [
+        {
+          "id": "bosch_edc_torque_smoke_iq_chain",
+          "title": "Bosch EDC Torque, Smoke (MAF/MAP Lambda), and Injected Quantity (IQ) Limiting Chain",
+          "kind": "model",
+          "profiles": [
+            "diesel"
+          ],
+          "summary_l0": "Maps the canonical Bosch EDC diesel limiting chain (Driver Wish -> Torque/Gear/Thermal Limiters -> Nm-to-IQ -> MAF/MAP Smoke Lambda Limiter -> Final IQ) ensuring clean smoke-free fueling.",
+          "path": "topics/10-diesel-ci/bosch_edc_torque_smoke_iq_chain.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "crdi_rail_pressure_multi_injection",
+          "title": "Common Rail Direct Injection (CRDI): Rail Pressure Control and Multi-Pulse Scheduling",
+          "kind": "actuator",
+          "profiles": [
+            "diesel"
+          ],
+          "summary_l0": "Explains CRDI hydraulics (250-2500 bar), dual IMV/DRV rail pressure control, solenoid vs piezo multi-pulse injection (pilot/main/post), minimum separation dwell, and IMA calibration codes.",
+          "path": "topics/10-diesel-ci/crdi_rail_pressure_multi_injection.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "diesel_ci_combustion_ignition_delay",
+          "title": "Compression-Ignition (Diesel) Combustion Physics, Ignition Delay, and NOx-Soot Trade-Off",
+          "kind": "physics",
+          "profiles": [
+            "diesel"
+          ],
+          "summary_l0": "Covers four-stage CI diesel combustion (ignition delay, premixed spike, mixing-controlled diffusion burn, late burnout), cetane chemistry, PCP/noise limits, and the NOx-soot trade-off.",
+          "path": "topics/10-diesel-ci/diesel_ci_combustion_ignition_delay.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "diesel_soi_duration_eoi_calibration",
+          "title": "Diesel Injection Timing (SOI), Duration Maps, and End-of-Injection (EOI) Physics",
+          "kind": "control",
+          "profiles": [
+            "diesel"
+          ],
+          "summary_l0": "Explains the geometric link EOI = Duration_deg - SOI_BTDC across RPM, IQ, and rail pressure, showing why blind duration stretching without SOI adjustment drives runaway EGT and smoke.",
+          "path": "topics/10-diesel-ci/diesel_soi_duration_eoi_calibration.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "diesel_vgt_egr_dpf_scr_aftertreatment",
+          "title": "Diesel Air & Aftertreatment Control: VGT/VNT, HP/LP EGR, DOC, DPF Regeneration, and SCR",
+          "kind": "control",
+          "profiles": [
+            "diesel"
+          ],
+          "summary_l0": "Covers variable-geometry turbocharger (VGT/VNT) vane control and EMP limits, HP vs LP EGR NOx-soot coupling, and DOC/DPF regeneration plus SCR/AdBlue aftertreatment control.",
+          "path": "topics/10-diesel-ci/diesel_vgt_egr_dpf_scr_aftertreatment.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "11-hybrids-hev-phev",
@@ -764,8 +935,77 @@
         "hev"
       ],
       "summary": "P0-P4 and power-split architectures, ICE/e-motor torque split, moving start-stop, SOC sustaining/depleting control, catalyst and battery thermal management, regenerative braking.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 4,
+      "topics": [
+        {
+          "id": "hybrid_energy_management_soc_ecms",
+          "title": "Hybrid Energy Management: Two-Layer Control, SOC Windows (CD/CS), OOL, and ECMS",
+          "kind": "control",
+          "profiles": [
+            "hev"
+          ],
+          "summary_l0": "Explains two-layer hybrid energy management combining slow SOC-window scheduling (CD/CS, ECMS equivalence factor, OOL) with fast 5-10 ms ICE/e-motor torque-split execution.",
+          "path": "topics/11-hybrids-hev-phev/hybrid_energy_management_soc_ecms.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "hybrid_ice_start_stop_catalyst_thermal",
+          "title": "Hybrid Moving ICE Start-Stop, Driveline NVH Matching, and Catalyst/Battery Thermal Control",
+          "kind": "control",
+          "profiles": [
+            "hev"
+          ],
+          "summary_l0": "Covers seamless high-speed ICE start-stop via high-power e-motors (MG1/P2 K0), compression-pulse damping, cold catalyst light-off enforcement, and battery/cabin thermal constraints.",
+          "path": "topics/11-hybrids-hev-phev/hybrid_ice_start_stop_catalyst_thermal.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "hybrid_topologies_p0_p4_powersplit",
+          "title": "Hybrid Powertrain Topologies: P0-P4 Parallel, Series, and Planetary Power-Split (THS/HSD)",
+          "kind": "physics",
+          "profiles": [
+            "hev"
+          ],
+          "summary_l0": "Defines mechanical and electrical power-flow physics across P0-P4 parallel, series, and planetary power-split (THS/HSD) hybrid topologies, including Willis kinematic speed-torque coupling.",
+          "path": "topics/11-hybrids-hev-phev/hybrid_topologies_p0_p4_powersplit.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "regenerative_braking_torque_blending",
+          "title": "Regenerative Braking Torque Blending, Battery Charge Limits, and Stability Integration",
+          "kind": "control",
+          "profiles": [
+            "hev"
+          ],
+          "summary_l0": "Explains series vs parallel regenerative brake blending with hydraulic friction brakes, BMS charge-power/SOC/temperature derating, low-speed fade-out, and instant ABS/ESP regen cutoff.",
+          "path": "topics/11-hybrids-hev-phev/regenerative_braking_torque_blending.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "12-alt-fuels",
@@ -776,8 +1016,84 @@
         "motorsport"
       ],
       "summary": "Ethanol/E85 flex-fuel blending, stoichiometry and latent heat charge cooling, cold-start ethanol behavior, LPG/CNG gaseous and liquid injection, methanol, WMI and failsafe integration.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 4,
+      "topics": [
+        {
+          "id": "ethanol_e85_flex_fuel_blending",
+          "title": "Ethanol / E85 Chemistry, Flex-Fuel Blending, MBT Spark Trap, and Cold-Start Compensation",
+          "kind": "fuel",
+          "profiles": [
+            "alt-fuel",
+            "si",
+            "motorsport"
+          ],
+          "summary_l0": "Covers E0-E85/E100 stoichiometry, density, latent heat charge cooling, continuous flex-fuel interpolation across fuel/spark/boost/cranking, and avoiding over-advance past MBT.",
+          "path": "topics/12-alt-fuels/ethanol_e85_flex_fuel_blending.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "lpg_cng_gaseous_liquid_injection",
+          "title": "LPG (Autogas) and CNG (Methane) Gaseous vs Liquid Injection Calibration",
+          "kind": "fuel",
+          "profiles": [
+            "alt-fuel",
+            "si"
+          ],
+          "summary_l0": "Covers LPG (propane/butane) and CNG (methane) fuel chemistry, ideal-gas reducer pressure/temperature compensation, zero wall-wetting dynamics, slower burn speed spark advance, and valve-seat thermal limits.",
+          "path": "topics/12-alt-fuels/lpg_cng_gaseous_liquid_injection.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "methanol_fuel_calibration",
+          "title": "Pure Methanol (M100) Fuel Calibration: Extreme Latent Heat, Fuel Volume, and Safety",
+          "kind": "fuel",
+          "profiles": [
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers pure methanol (M100) stoichiometry (6.45), massive 1100 kJ/kg latent heat cooling, 2.2-2.5x fuel flow sizing, rich torque-curve width, crankcase dilution, and corrosion/fire safety.",
+          "path": "topics/12-alt-fuels/methanol_fuel_calibration.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "water_methanol_injection_failsafes",
+          "title": "Water-Methanol Injection (WMI): Mix Ratios, Nozzle Physics, and Mandatory Failsafe Integration",
+          "kind": "safety",
+          "profiles": [
+            "alt-fuel",
+            "si",
+            "diesel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers water-methanol injection ratios (50/50 vs 100% water/meth), charge cooling vs fueling offset, nozzle atomization, and non-negotiable flow-sensor ECU failsafes to prevent instant detonation on pump failure.",
+          "path": "topics/12-alt-fuels/water_methanol_injection_failsafes.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "13-motorsport-features",
