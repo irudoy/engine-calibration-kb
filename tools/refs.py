@@ -12,10 +12,13 @@ import concurrent.futures
 import datetime as dt
 import hashlib
 import html.parser
+import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 import urllib.error
 import urllib.parse
@@ -24,7 +27,9 @@ from pathlib import Path
 from typing import Any
 
 USER_AGENT = "engine-calibration-kb/1.0 (+local-reference-fetcher)"
-VALID_FETCH_TYPES = frozenset({"git", "pdf", "html", "html-pdf-index", "installer-extract", "manual-local"})
+VALID_FETCH_TYPES = frozenset(
+    {"git", "pdf", "html", "html-pdf-index", "installer-extract", "confluence-public", "manual-local"}
+)
 TEXT_REPO_EXTENSIONS = frozenset({".md", ".markdown", ".txt", ".rst", ".adoc"})
 ARCHIVE_EXTENSIONS = frozenset({".exe", ".msi", ".zip", ".7z", ".cab", ".chm"})
 MAX_REPO_TEXT_BYTES = 2 * 1024 * 1024  # 2 MB per markdown/text file
@@ -244,6 +249,53 @@ def _download_bytes(url: str, timeout: int = 30) -> tuple[bytes, str]:
         return resp.read(), ctype
 
 
+def _ocr_pdf_to_text(pdf_path: Path, txt_path: Path, *, dpi: int = 150) -> bool:
+    pdftoppm = shutil.which("pdftoppm")
+    tesseract = shutil.which("tesseract")
+    if not pdftoppm or not tesseract:
+        return False
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        prefix = tmp_dir / "page"
+        render = subprocess.run(
+            [pdftoppm, "-gray", "-r", str(dpi), "-png", str(pdf_path), str(prefix)],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=False,
+        )
+        if render.returncode != 0:
+            return False
+        pages = sorted(tmp_dir.glob("page-*.png"))
+        if not pages:
+            return False
+
+        ocr_env = dict(os.environ, OMP_THREAD_LIMIT="1")
+
+        def _ocr_page(page_path: Path) -> tuple[str, str]:
+            proc = subprocess.run(
+                [tesseract, str(page_path), "stdout", "--oem", "1", "--psm", "3", "-l", "eng"],
+                capture_output=True,
+                text=True,
+                env=ocr_env,
+                timeout=60,
+                check=False,
+            )
+            return page_path.stem, proc.stdout.strip() if proc.returncode == 0 else ""
+
+        workers = min(os.cpu_count() or 4, 8)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(_ocr_page, pages))
+
+        chunks = [f"--- {name.upper()} ---\n{text}" for name, text in results if text]
+        if not chunks:
+            return False
+        txt_path.parent.mkdir(parents=True, exist_ok=True)
+        txt_path.write_text("\n\n".join(chunks) + "\n", encoding="utf-8")
+        return True
+
+
 def _extract_pdf_to_text(pdf_path: Path, txt_path: Path) -> bool:
     pdftotext = shutil.which("pdftotext")
     if not pdftotext:
@@ -255,7 +307,13 @@ def _extract_pdf_to_text(pdf_path: Path, txt_path: Path) -> bool:
         text=True,
         check=False,
     )
-    return proc.returncode == 0 and txt_path.exists()
+    if proc.returncode == 0 and txt_path.exists():
+        # If PDF has almost no embedded text layer (scanned book), fall back to local OCR
+        if txt_path.stat().st_size < 500 and pdf_path.stat().st_size > 200_000:
+            if _ocr_pdf_to_text(pdf_path, txt_path):
+                return True
+        return True
+    return False
 
 
 def _extract_git_texts(raw_dir: Path, text_dir: Path) -> int:
@@ -633,6 +691,83 @@ def fetch_source(
             "text_bytes": text_bytes,
             "sha256": digest,
             "urls": fetched_urls,
+        }
+
+    if fetch_type == "confluence-public":
+        if raw_dir.exists() and text_dir.exists() and not force:
+            digest, text_count, text_bytes = _hash_directory(text_dir)
+            _, raw_count, _ = _hash_directory(raw_dir)
+            if raw_count > 0 and text_count > 0:
+                return {
+                    "fetch_type": fetch_type,
+                    "status": "fetched",
+                    "fetched_at": now_iso,
+                    "raw_files": raw_count,
+                    "text_files": text_count,
+                    "text_bytes": text_bytes,
+                    "sha256": digest,
+                    "urls": urls,
+                }
+        if raw_dir.exists():
+            shutil.rmtree(raw_dir)
+        if text_dir.exists():
+            shutil.rmtree(text_dir)
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        text_dir.mkdir(parents=True, exist_ok=True)
+
+        base_api = urls[0]
+        parsed = urllib.parse.urlparse(base_api)
+        origin = f"{parsed.scheme}://{parsed.netloc}"
+        next_url: str | None = base_api
+        raw_count = 0
+        text_count = 0
+        fetched_urls: list[str] = []
+        max_batches = 6  # up to ~300 pages
+
+        for batch_idx in range(1, max_batches + 1):
+            if not next_url:
+                break
+            data, _ = _download_bytes(next_url, timeout=max(timeout, 30))
+            fetched_urls.append(next_url)
+            (raw_dir / f"batch_{batch_idx:02d}.json").write_bytes(data)
+            raw_count += 1
+            payload = json.loads(data.decode("utf-8", errors="replace"))
+            for item in payload.get("results", []):
+                pid = str(item.get("id", "")).strip()
+                title = str(item.get("title", "")).strip()
+                storage = item.get("body", {}).get("storage", {}).get("value", "")
+                cleaned = html_to_text(storage)
+                if len(cleaned.strip()) < 60:
+                    continue
+                slug = re.sub(r"[^A-Za-z0-9._-]+", "_", title).strip("_")[:80] or pid
+                out_file = text_dir / f"{pid}_{slug}.txt"
+                web_ui = item.get("_links", {}).get("webui", "")
+                src_link = f"{origin}/wiki{web_ui}" if web_ui else next_url
+                out_file.write_text(
+                    f"TITLE: {title}\nSOURCE_URL: {src_link}\n\n{cleaned}",
+                    encoding="utf-8",
+                )
+                text_count += 1
+            nxt_rel = payload.get("_links", {}).get("next")
+            if nxt_rel:
+                next_url = urllib.parse.urljoin(origin + "/wiki/", nxt_rel.lstrip("/"))
+                if "/wiki/rest/" not in next_url and nxt_rel.startswith("/rest/"):
+                    next_url = f"{origin}/wiki{nxt_rel}"
+            else:
+                next_url = None
+
+        if text_count == 0:
+            raise RuntimeError(f"{source_id}: Confluence API returned 0 readable pages")
+        digest, _, text_bytes = _hash_directory(text_dir)
+        return {
+            "fetch_type": fetch_type,
+            "status": "fetched",
+            "fetched_at": now_iso,
+            "raw_files": raw_count,
+            "text_files": text_count,
+            "text_bytes": text_bytes,
+            "sha256": digest,
+            "urls": fetched_urls[:1],
         }
 
     # pdf, html, or html-pdf-index

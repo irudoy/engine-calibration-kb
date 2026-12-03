@@ -344,20 +344,16 @@ verified_date = "2026-12-03"
 notes = "Official Haltech Nexus R3/R5/S3 and Elite 1500/2500 PDF guides plus DBW and CAN wiring documentation."
 
 [sources.emtron_manuals]
-title = "Emtron Resource Centre: Emtune Software Manual, First-Time Setup & KV/SL Hardware Docs"
+title = "Emtron Resource Centre: Complete Engine Management, Emtune & KV/SL Documentation (Single-Page Print Edition)"
 url = "https://docs.emtronaustralia.com.au/engine-management/index.html"
 access = "open-web"
 fetch_type = "html"
 fetch_urls = [
-  "https://docs.emtronaustralia.com.au/engine-management/index.html",
-  "https://docs.emtronaustralia.com.au/engine-management/emtune/index.html",
-  "https://docs.emtronaustralia.com.au/engine-management/getting-started/first-time-use/index.html",
-  "https://docs.emtronaustralia.com.au/engine-management/datasheets/kv-hardware-manual/index.html",
-  "https://docs.emtronaustralia.com.au/engine-management/datasheets/index.print.html",
+  "https://docs.emtronaustralia.com.au/engine-management/index.print.html",
 ]
-domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "13-motorsport-features", "14-ecu-architectures"]
+domains = ["02-sensors-actuators", "03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "09-closed-loop-diag", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
 verified_date = "2026-12-03"
-notes = "Public Emtron Resource Centre documentation for Emtune software, initial ECU setup, and KV/SL hardware manuals."
+notes = "Complete printable Emtron Engine Management documentation (2.44 MB HTML) covering Emtune software, VE/airflow, ignition, knock, VVT, DBW, boost, motorsport, and KV/SL hardware."
 
 [sources.syvecs_manuals]
 title = "Syvecs / Life Racing SCal Software Manual, Parameter Glossary & S8/S12/GDI4 PDF Manuals"
@@ -489,13 +485,14 @@ verified_date = "2026-12-03"
 notes = "Official UpRev PDF manuals for Hitachi/Nissan OEM ECUs covering MAF scaling, K-multiplier, target AFR, base/high-detonation timing, VTC/cam phasing, idle air volume learning, and ARC motorsport features."
 
 [sources.ecutek_manuals]
-title = "EcuTek ProECU & RaceROM Knowledge Base (Confluence)"
+title = "EcuTek ProECU & RaceROM Public Knowledge Base (Atlassian Confluence SUPPORT Space)"
 url = "https://ecutek.atlassian.net/wiki/spaces/SUPPORT/pages/327698/EcuTek+Knowledge+Base"
 access = "open-web"
-fetch_type = "manual-local"
+fetch_type = "confluence-public"
+fetch_urls = ["https://ecutek.atlassian.net/wiki/rest/api/content?spaceKey=SUPPORT&type=page&expand=body.storage&limit=50"]
 domains = ["03-airflow-load", "04-fueling-si", "05-ignition-knock", "06-valvetrain-vvt-vvl", "07-torque-dbw-idle", "08-forced-induction", "12-alt-fuels", "13-motorsport-features", "14-ecu-architectures", "15-methodology-safety"]
 verified_date = "2026-12-03"
-notes = "EcuTek moved from Zendesk to Atlassian Confluence (partially anonymous/dealer-gated): save needed RaceROM/ProECU PDFs or pages into raw/local/ecutek_manuals/."
+notes = "Public anonymous pages from EcuTek SUPPORT Confluence space (ProECU software help, RaceROM guides, vehicle-specific guides, and tuning glossary)."
 
 [sources.pcmhammer_gm_docs]
 title = "PCM Hammer & UniversalPatcher GM PCM Documentation (Git Repositories)"

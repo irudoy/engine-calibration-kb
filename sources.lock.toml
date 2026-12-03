@@ -14,11 +14,11 @@ urls = ["https://en.wikipedia.org/wiki/E85", "https://en.wikipedia.org/wiki/Flex
 [lock.banish_engine_mgmt]
 fetch_type = "manual-local"
 status = "local-present"
-fetched_at = "2026-12-03T06:41:32Z"
+fetched_at = "2026-12-03T06:50:05Z"
 raw_files = 1
 text_files = 1
-text_bytes = 132
-sha256 = "5b6fa2be7a12aa8d2f9f986703d4c6f9e1051c3ae4ee43d4dcbf40758c6d9187"
+text_bytes = 427394
+sha256 = "cd68b98099c37211f267dbe422a63924a066f7a45af50797d0fb1eb216039e2a"
 urls = ["https://www.calibratedsuccess.com/"]
 
 [lock.bosch_diesel_mgmt]
@@ -111,6 +111,16 @@ text_bytes = 443060
 sha256 = "ea7eb1bd442eb45062e112a2624c074cd18518a998c36e19ec136060ff5f8d53"
 urls = ["https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_Software_Guide.pdf", "https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_Manual.pdf", "https://www.ecumaster.com/files/EMU_BLACK/EMU_BLACK_manual.pdf", "https://www.ecumaster.com/files/devices/GDIDriver/GDIDriverManual.pdf", "https://www.ecumaster.com/files/devices/lambda/lambdaManual.pdf", "https://www.ecumaster.com/files/EGT2CAN/EgtToCanManual.pdf"]
 
+[lock.ecutek_manuals]
+fetch_type = "confluence-public"
+status = "fetched"
+fetched_at = "2026-12-03T06:46:30Z"
+raw_files = 6
+text_files = 253
+text_bytes = 2570887
+sha256 = "530cc00d326a6505b0494131fd840af269df470613ba1c87e90c7aacb23d7471"
+urls = ["https://ecutek.atlassian.net/wiki/rest/api/content?spaceKey=SUPPORT&type=page&expand=body.storage&limit=50"]
+
 [lock.edc15_eoi_docs]
 fetch_type = "git"
 status = "fetched"
@@ -146,12 +156,12 @@ urls = ["https://github.com/krook1024/mapdetection.git"]
 [lock.emtron_manuals]
 fetch_type = "html"
 status = "fetched"
-fetched_at = "2026-12-03T06:42:54Z"
-raw_files = 5
-text_files = 5
-text_bytes = 154696
-sha256 = "6bb49ba8215e51524e65f0470b277bfcbcc7847165076e057c366666bec9f69b"
-urls = ["https://docs.emtronaustralia.com.au/engine-management/index.html", "https://docs.emtronaustralia.com.au/engine-management/emtune/index.html", "https://docs.emtronaustralia.com.au/engine-management/getting-started/first-time-use/index.html", "https://docs.emtronaustralia.com.au/engine-management/datasheets/kv-hardware-manual/index.html", "https://docs.emtronaustralia.com.au/engine-management/datasheets/index.print.html"]
+fetched_at = "2026-12-03T06:46:27Z"
+raw_files = 1
+text_files = 1
+text_bytes = 1055875
+sha256 = "75008b70a3bc0874853fc7bf093ae15bc821f6be59fdb688dd86147c1dc5efa4"
+urls = ["https://docs.emtronaustralia.com.au/engine-management/index.print.html"]
 
 [lock.ford_hdfx_mapped_points]
 fetch_type = "manual-local"
