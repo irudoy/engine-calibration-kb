@@ -1,0 +1,208 @@
+"""Unit and integration tests for engine-calibration-kb CLI and graph engine."""
+
+from __future__ import annotations
+
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "tools"))
+
+import kb  # noqa: E402
+
+
+def _write_fixture_kb(root: Path) -> None:
+    shutil.copy(REPO_ROOT / "domains.toml", root / "domains.toml")
+    shutil.copy(REPO_ROOT / "sources.toml", root / "sources.toml")
+    shutil.copytree(REPO_ROOT / "bootstrap", root / "bootstrap")
+
+    files = {
+        "topics/03-airflow-load/ve-airflow-model.md": """+++
+id = "ve_airflow_model"
+title = "Speed Density & Volumetric Efficiency Model"
+domain = "03-airflow-load"
+kind = "model"
+profiles = ["si", "motorsport"]
+ecu_families = ["standalone", "gm_vve"]
+keywords = ["speed density", "ve", "volumetric efficiency", "map", "charge temp"]
+sources = ["ms3_tunerstudio_ref", "mit_261_ocw"]
+updated = "2026-12-03"
+summary_l0 = "Estimates trapped cylinder air mass from MAP, charge temperature, displacement, and VE."
++++
+
+## L1: Core Invariants & Equations
+- `m_air = (P_map * V_cyl * VE) / (R_air * T_charge)`
+
+## Physical Principle & Equations
+Detailed airflow physics.
+""",
+        "topics/04-fueling-si/wall-wetting.md": """+++
+id = "wall_wetting_film"
+title = "Wall-Wetting Fuel Film (X-tau)"
+domain = "04-fueling-si"
+kind = "model"
+profiles = ["si", "alt-fuel"]
+ecu_families = ["standalone", "bosch_motronic"]
+keywords = ["wall wetting", "x-tau", "eae", "transient", "tip-in"]
+sources = ["guzzella_onder_ice", "ms3_tunerstudio_ref"]
+updated = "2026-12-03"
+summary_l0 = "Compensates intake runner liquid film deposition and evaporation during throttle transients."
+
+[[edges]]
+type = "depends_on"
+target = "ve_airflow_model"
+note = "Steady-state VE must be accurate before calibrating transient film adders."
+
+[[edges]]
+type = "causes_symptom"
+target = "symptom_tip_in_lean"
+note = "Insufficient X-tau film compensation produces a lean spike on rapid throttle opening."
++++
+
+## L1: Core Invariants & Equations
+- `dm_film/dt = X * m_dot_inj - m_film / tau`
+
+## Calibration Procedure & Dependencies
+Tune steady-state airflow first, then log sharp throttle stabs.
+""",
+        "topics/06-valvetrain-vvt-vvl/vvt-phasing.md": """+++
+id = "vvt_cam_phasing"
+title = "Variable Valve Timing (VVT)"
+domain = "06-valvetrain-vvt-vvl"
+kind = "control"
+profiles = ["si", "hev", "motorsport"]
+ecu_families = ["standalone", "hitachi_nissan", "ford_hdfx"]
+keywords = ["vvt", "vct", "avcs", "overlap", "internal egr"]
+sources = ["maxxecu_webhelp", "cobb_accesstuner_docs"]
+updated = "2026-12-03"
+summary_l0 = "Controls intake and exhaust camshaft phasing to shape VE, overlap, and internal EGR."
+
+[[edges]]
+type = "affects"
+target = "ve_airflow_model"
+note = "Changing cam overlap alters trapped cylinder air mass."
++++
+
+## L1: Core Invariants & Equations
+- Lock VVT during base VE sweep; re-verify VE and knock limit after optimizing cam targets.
+
+## ECU Implementation Patterns
+Closed-loop OCV PWM PID tracks target cam angle vs RPM and load.
+""",
+        "topics/15-methodology-safety/symptom-tip-in-lean.md": """+++
+id = "symptom_tip_in_lean"
+title = "Tip-In Lean Spike / Hesitation"
+domain = "15-methodology-safety"
+kind = "symptom"
+profiles = ["si", "alt-fuel"]
+ecu_families = ["all"]
+keywords = ["tip-in", "lean spike", "hesitation", "stumble", "bog"]
+sources = ["banish_engine_mgmt", "ms3_setting_up"]
+updated = "2026-12-03"
+summary_l0 = "Sharp lean lambda excursion and torque stumble immediately after rapid throttle opening."
++++
+
+## L1: Core Invariants & Equations
+- Verify steady-state lambda and fuel pressure stability before adjusting transient enrichment.
+
+## Observable Datalog Signatures
+Lambda spikes lean within 50-200 ms of positive dTPS.
+""",
+    }
+    for rel, content in files.items():
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+
+class RealRepoTests(unittest.TestCase):
+    def test_real_repo_passes_check(self) -> None:
+        errors = kb.check_kb(REPO_ROOT, require_fresh_build=True)
+        self.assertEqual(errors, [], f"Repo check failed: {errors}")
+
+    def test_bootstrap_profiles_within_budget(self) -> None:
+        for prof in ("all", *kb.VALID_PROFILES):
+            text = kb.assemble_bootstrap(REPO_ROOT, prof)
+            size = len(text.encode("utf-8"))
+            budget = (
+                kb.BOOTSTRAP_ALL_BUDGET_BYTES
+                if prof == "all"
+                else kb.BOOTSTRAP_SINGLE_BUDGET_BYTES
+            )
+            self.assertLessEqual(size, budget, f"Profile {prof} exceeded budget: {size} > {budget}")
+            self.assertIn("Core Calibration Invariants", text)
+            self.assertIn("Routing Map & CLI Quick Commands", text)
+
+
+class GraphEngineTests(unittest.TestCase):
+    def test_build_search_impact_path_and_diagnose(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_fixture_kb(root)
+
+            graph_obj = kb.write_compiled_artifacts(root)
+            self.assertEqual(kb.check_kb(root, require_fresh_build=True), [])
+            self.assertEqual(graph_obj["stats"]["topics"], 4)
+            self.assertEqual(graph_obj["stats"]["edges"], 3)
+            self.assertTrue(graph_obj["stats"]["depends_on_acyclic"])
+
+            # Topological order: ve_airflow_model must precede wall_wetting_film
+            topo = graph_obj["topological_calibration_order"]
+            self.assertLess(topo.index("ve_airflow_model"), topo.index("wall_wetting_film"))
+
+            # Search with FTS5 + PPR expansion
+            res = kb.search_kb(root, "wall wetting", profile="si")
+            direct_ids = [d["id"] for d in res["direct"]]
+            expanded_ids = [e["id"] for e in res["expanded"]]
+            self.assertIn("wall_wetting_film", direct_ids)
+            self.assertTrue(
+                "ve_airflow_model" in expanded_ids or "symptom_tip_in_lean" in expanded_ids
+            )
+
+            # Impact analysis from vvt_cam_phasing -> ve_airflow_model -> wall_wetting_film -> symptom
+            imp = kb.trace_impact(root, "vvt_cam_phasing", max_depth=3)
+            impacted_ids = [i["id"] for i in imp["impacted"]]
+            self.assertEqual(impacted_ids[0], "ve_airflow_model")
+            self.assertIn("wall_wetting_film", impacted_ids)
+            self.assertIn("symptom_tip_in_lean", impacted_ids)
+
+            # Path from vvt_cam_phasing to symptom_tip_in_lean (mixed direction)
+            pth = kb.find_path(root, "vvt_cam_phasing", "symptom_tip_in_lean")
+            self.assertIn(pth["mode"], ("directed", "undirected"))
+            self.assertEqual(len(pth["steps"]), 3)
+
+            # Reverse symptom diagnosis
+            diag = kb.diagnose_symptom(root, "lean spike")
+            self.assertEqual(len(diag["matches"]), 1)
+            self.assertEqual(diag["matches"][0]["symptom_id"], "symptom_tip_in_lean")
+            causes = diag["matches"][0]["causes"]
+            self.assertEqual([c["id"] for c in causes], ["wall_wetting_film"])
+            self.assertEqual(causes[0]["verify_first"][0]["id"], "ve_airflow_model")
+
+    def test_check_catches_depends_on_cycle_and_dangling_target(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_fixture_kb(root)
+
+            # Inject a cycle: ve_airflow_model depends_on wall_wetting_film
+            ve_path = root / "topics/03-airflow-load/ve-airflow-model.md"
+            text = ve_path.read_text(encoding="utf-8")
+            cycle_edge = (
+                '\n[[edges]]\ntype = "depends_on"\ntarget = "wall_wetting_film"\n'
+                'note = "Intentional cycle for test."\n'
+                '\n[[edges]]\ntype = "related_to"\ntarget = "nonexistent_node"\n'
+                'note = "Dangling edge test."\n+++'
+            )
+            ve_path.write_text(text.replace("\n+++", cycle_edge, 1), encoding="utf-8")
+
+            errors = kb.check_kb(root, require_fresh_build=False)
+            joined = "\n".join(errors)
+            self.assertIn("depends_on cycle detected", joined)
+            self.assertIn("dangling edge target 'nonexistent_node'", joined)
+
+
+if __name__ == "__main__":
+    unittest.main()

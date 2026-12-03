@@ -1,0 +1,92 @@
+# Canonical registry of calibration knowledge domains.
+# Used by tools/kb.py for validation, routing, tree generation, and coverage reporting.
+
+[[domains]]
+id = "01-physics-combustion"
+title = "Engine Physics, Thermodynamics & Combustion"
+profiles = ["si", "diesel", "hev", "alt-fuel", "motorsport"]
+summary = "Otto/Diesel/Atkinson/Miller cycles, combustion phasing (MFB50), stoichiometry, detonation/LSPI, gas exchange, volumetric efficiency."
+
+[[domains]]
+id = "02-sensors-actuators"
+title = "Sensors, Triggers & Actuators"
+profiles = ["si", "diesel", "hev", "alt-fuel", "motorsport"]
+summary = "Crank/cam triggers, MAF/MAP/Baro/IAT/ECT/TPS/PPS, narrowband/wideband O2 (LSU 4.2/4.9), EGT, knock, flex fuel, PFI/GDI/piezo injectors, coils/dwell, DBW, OCV, wastegate/VGT."
+
+[[domains]]
+id = "03-airflow-load"
+title = "Airflow Estimation & Load Modeling"
+profiles = ["si", "diesel", "hev", "alt-fuel", "motorsport"]
+summary = "Speed Density, Alpha-N, MAF, hybrid airflow blending, charge-temperature modeling, manifold filling dynamics, GM VVE, Ford Mapped Points/HDFX."
+
+[[domains]]
+id = "04-fueling-si"
+title = "Spark-Ignition Fueling & Transient Film Models"
+profiles = ["si", "hev", "alt-fuel", "motorsport"]
+summary = "Injector characterization (flow, dead-time, SPW, differential pressure), target lambda, wall-wetting (X-tau/EAE), cranking/ASE/WUE/DFCO, GDI/dual injection, injection timing (EOI/SOI)."
+
+[[domains]]
+id = "05-ignition-knock"
+title = "Ignition Timing & Knock Control"
+profiles = ["si", "hev", "alt-fuel", "motorsport"]
+summary = "MBT vs knock-limited spark, dwell control, per-cylinder trim, knock acoustics, bandpass/windowing/noise floor, retard/recovery, octane learning (DAM/IAM/KLR), ionization sensing."
+
+[[domains]]
+id = "06-valvetrain-vvt-vvl"
+title = "Variable Valve Timing & Lift (VVT / VVL)"
+profiles = ["si", "diesel", "hev", "motorsport"]
+summary = "Intake/exhaust/dual cam phasing, valve overlap and internal EGR, VVL/VVEL/VTEC/Valvetronic, cam phaser PID control, coupling between cam phase, VE, and knock."
+
+[[domains]]
+id = "07-torque-dbw-idle"
+title = "Torque Structure, Electronic Throttle & Idle Control"
+profiles = ["si", "diesel", "hev", "motorsport"]
+summary = "Torque-based coordination (Driver Wish -> limiters -> air/spark paths), efficiency cascades, DBW PID and safety monitoring, airflow + spark reserve idle control, transmission/ESP torque intervention."
+
+[[domains]]
+id = "08-forced-induction"
+title = "Forced Induction & Boost Control"
+profiles = ["si", "diesel", "motorsport"]
+summary = "Compressor and turbine maps (surge/choke), superchargers, feedforward WGDC + PID boost control, boost-by-gear, BOV/recirc, IAT/EGT/EMP/overspeed protection."
+
+[[domains]]
+id = "09-closed-loop-diag"
+title = "Closed-Loop Control, Adaptations & Diagnostics"
+profiles = ["si", "diesel", "hev", "alt-fuel", "motorsport"]
+summary = "STFT/LTFT lambda control, exhaust transport delay, catalyst and EGT thermal models, misfire detection, OBD-II/UDS rationality checks, limp-home strategies."
+
+[[domains]]
+id = "10-diesel-ci"
+title = "Compression-Ignition (Diesel) Calibration"
+profiles = ["diesel"]
+summary = "CI combustion and ignition delay, CRDI rail pressure, pilot/main/post injection, SOI and duration maps, Driver Wish/Torque/Smoke/IQ limiters, VGT/VNT, HP/LP EGR, DPF/DOC/SCR."
+
+[[domains]]
+id = "11-hybrids-hev-phev"
+title = "Hybrid Powertrains (HEV / PHEV)"
+profiles = ["hev"]
+summary = "P0-P4 and power-split architectures, ICE/e-motor torque split, moving start-stop, SOC sustaining/depleting control, catalyst and battery thermal management, regenerative braking."
+
+[[domains]]
+id = "12-alt-fuels"
+title = "Alternative Fuels, Flex-Fuel & Water-Methanol"
+profiles = ["alt-fuel", "si", "motorsport"]
+summary = "Ethanol/E85 flex-fuel blending, stoichiometry and latent heat charge cooling, cold-start ethanol behavior, LPG/CNG gaseous and liquid injection, methanol, WMI and failsafe integration."
+
+[[domains]]
+id = "13-motorsport-features"
+title = "Motorsport & Auxiliary Control Strategies"
+profiles = ["motorsport", "si"]
+summary = "Anti-lag (ALS), launch and rolling launch control, flat-foot/no-lift shift, pit speed limiter, traction control (slip and torque cut), map switching, fuel/spark/DBW rev limiters."
+
+[[domains]]
+id = "14-ecu-architectures"
+title = "Comparative ECU Architectures & Platform Mapping"
+profiles = ["si", "diesel", "hev", "alt-fuel", "motorsport"]
+summary = "Cross-platform mapping across Standalone (MS3, MaxxECU, Link, MoTeC, ECUMaster, rusEFI, Speeduino) and OEM platforms (Bosch Motronic/EDC, Siemens MS4x, Hitachi/Nissan, Denso/Subaru, GM VVE, Ford HDFX, Saab Trionic)."
+
+[[domains]]
+id = "15-methodology-safety"
+title = "Calibration Methodology, Logging, DoE & Safety"
+profiles = ["si", "diesel", "hev", "alt-fuel", "motorsport"]
+summary = "End-to-end calibration workflow, steady-state vs road tuning, Design of Experiments (DoE), datalog diagnostics, validation checklists, failure triage and hard safety boundaries."

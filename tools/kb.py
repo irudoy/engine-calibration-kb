@@ -1,0 +1,1496 @@
+#!/usr/bin/env python3
+"""Zero-dependency CLI and graph compiler for engine-calibration-kb.
+
+Requires Python 3.11+ standard library only (tomllib, sqlite3, json, argparse).
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import math
+import re
+import sqlite3
+import sys
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+VALID_KINDS = frozenset(
+    {
+        "physics",
+        "sensor",
+        "actuator",
+        "model",
+        "control",
+        "platform",
+        "symptom",
+        "procedure",
+        "safety",
+        "fuel",
+    }
+)
+
+VALID_PROFILES = ("si", "diesel", "hev", "alt-fuel", "motorsport")
+VALID_PROFILE_SET = frozenset(VALID_PROFILES)
+
+VALID_EDGE_TYPES = frozenset(
+    {
+        "affects",
+        "depends_on",
+        "constrained_by",
+        "causes_symptom",
+        "implemented_by",
+        "tradeoff_with",
+        "related_to",
+    }
+)
+
+EDGE_PPR_WEIGHTS: dict[str, float] = {
+    "affects": 1.0,
+    "causes_symptom": 1.0,
+    "depends_on": 0.9,
+    "constrained_by": 0.9,
+    "tradeoff_with": 0.8,
+    "implemented_by": 0.7,
+    "related_to": 0.5,
+}
+
+BOOTSTRAP_SINGLE_BUDGET_BYTES = 24 * 1024
+BOOTSTRAP_ALL_BUDGET_BYTES = 34 * 1024
+SUMMARY_L0_MAX_CHARS = 220
+
+CORE_BOOTSTRAP_FILES = (
+    "00-core-invariants.md",
+    "01-ecu-taxonomy.md",
+    "02-formulas-quickref.md",
+)
+
+
+@dataclass(frozen=True)
+class Edge:
+    source: str
+    target: str
+    type: str
+    note: str
+
+
+@dataclass
+class Topic:
+    id: str
+    title: str
+    domain: str
+    kind: str
+    profiles: list[str]
+    ecu_families: list[str]
+    keywords: list[str]
+    sources: list[str]
+    updated: str
+    summary_l0: str
+    edges: list[Edge]
+    rel_path: str
+    l1_body: str
+    full_body: str
+    headings: list[str] = field(default_factory=list)
+
+
+def default_repo_root() -> Path:
+    return Path(__file__).resolve().parent.parent
+
+
+def load_domains(root: Path) -> list[dict[str, Any]]:
+    path = root / "domains.toml"
+    with path.open("rb") as f:
+        data = tomllib.load(f)
+    domains = data.get("domains", [])
+    if not isinstance(domains, list):
+        raise ValueError("domains.toml must contain [[domains]] entries")
+    return domains
+
+
+def load_sources(root: Path) -> dict[str, dict[str, Any]]:
+    path = root / "sources.toml"
+    with path.open("rb") as f:
+        data = tomllib.load(f)
+    sources = data.get("sources", {})
+    if not isinstance(sources, dict):
+        raise ValueError("sources.toml must contain [sources.<id>] tables")
+    return sources
+
+
+def split_frontmatter(text: str, rel_path: str) -> tuple[dict[str, Any], str]:
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "+++":
+        raise ValueError(f"{rel_path}: missing opening '+++' TOML frontmatter delimiter")
+    end_idx = None
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "+++":
+            end_idx = idx
+            break
+    if end_idx is None:
+        raise ValueError(f"{rel_path}: missing closing '+++' TOML frontmatter delimiter")
+    fm_text = "\n".join(lines[1:end_idx])
+    body = "\n".join(lines[end_idx + 1 :]).strip()
+    try:
+        meta = tomllib.loads(fm_text)
+    except tomllib.TOMLDecodeError as exc:
+        raise ValueError(f"{rel_path}: invalid TOML frontmatter: {exc}") from exc
+    return meta, body
+
+
+def extract_l1_and_headings(body: str) -> tuple[str, list[str]]:
+    headings: list[str] = []
+    l1_lines: list[str] = []
+    in_l1 = False
+    for line in body.splitlines():
+        if line.startswith("## "):
+            heading = line[3:].strip()
+            headings.append(heading)
+            if heading.upper().startswith("L1:"):
+                in_l1 = True
+                l1_lines.append(line)
+                continue
+            if in_l1:
+                in_l1 = False
+        if in_l1:
+            l1_lines.append(line)
+    return "\n".join(l1_lines).strip(), headings
+
+
+def parse_topic_file(path: Path, root: Path) -> Topic:
+    rel_path = path.relative_to(root).as_posix()
+    text = path.read_text(encoding="utf-8")
+    meta, body = split_frontmatter(text, rel_path)
+    l1_body, headings = extract_l1_and_headings(body)
+
+    topic_id = str(meta.get("id", "")).strip()
+    raw_edges = meta.get("edges", [])
+    edges: list[Edge] = []
+    if isinstance(raw_edges, list):
+        for item in raw_edges:
+            if isinstance(item, dict):
+                edges.append(
+                    Edge(
+                        source=topic_id,
+                        target=str(item.get("target", "")).strip(),
+                        type=str(item.get("type", "")).strip(),
+                        note=str(item.get("note", "")).strip(),
+                    )
+                )
+
+    return Topic(
+        id=topic_id,
+        title=str(meta.get("title", "")).strip(),
+        domain=str(meta.get("domain", "")).strip(),
+        kind=str(meta.get("kind", "")).strip(),
+        profiles=[str(x).strip() for x in meta.get("profiles", [])],
+        ecu_families=[str(x).strip() for x in meta.get("ecu_families", [])],
+        keywords=[str(x).strip() for x in meta.get("keywords", [])],
+        sources=[str(x).strip() for x in meta.get("sources", [])],
+        updated=str(meta.get("updated", "")).strip(),
+        summary_l0=str(meta.get("summary_l0", "")).strip(),
+        edges=edges,
+        rel_path=rel_path,
+        l1_body=l1_body,
+        full_body=body,
+        headings=headings,
+    )
+
+
+def load_topics(root: Path) -> list[Topic]:
+    topics_dir = root / "topics"
+    if not topics_dir.exists():
+        return []
+    paths = sorted(p for p in topics_dir.rglob("*.md") if p.is_file())
+    return [parse_topic_file(p, root) for p in paths]
+
+
+# ---------------------------------------------------------------------------
+# Pure-stdlib graph analytics
+# ---------------------------------------------------------------------------
+
+
+def build_adjacency(
+    topics: list[Topic],
+) -> tuple[
+    dict[str, list[Edge]],
+    dict[str, list[Edge]],
+    dict[str, dict[str, float]],
+]:
+    node_ids = [t.id for t in topics]
+    outgoing: dict[str, list[Edge]] = {nid: [] for nid in node_ids}
+    incoming: dict[str, list[Edge]] = {nid: [] for nid in node_ids}
+    undirected: dict[str, dict[str, float]] = {nid: {} for nid in node_ids}
+
+    id_set = set(node_ids)
+    for topic in topics:
+        for edge in topic.edges:
+            if edge.target not in id_set:
+                continue
+            outgoing[edge.source].append(edge)
+            incoming[edge.target].append(edge)
+            w = EDGE_PPR_WEIGHTS.get(edge.type, 0.5)
+            undirected[edge.source][edge.target] = max(
+                undirected[edge.source].get(edge.target, 0.0), w
+            )
+            undirected[edge.target][edge.source] = max(
+                undirected[edge.target].get(edge.source, 0.0), w
+            )
+    return outgoing, incoming, undirected
+
+
+def compute_pagerank(
+    undirected: dict[str, dict[str, float]],
+    damping: float = 0.85,
+    iterations: int = 50,
+    personalization: dict[str, float] | None = None,
+) -> dict[str, float]:
+    nodes = sorted(undirected.keys())
+    n = len(nodes)
+    if n == 0:
+        return {}
+    if personalization:
+        total_p = sum(max(0.0, personalization.get(u, 0.0)) for u in nodes)
+        if total_p <= 0.0:
+            pers = {u: 1.0 / n for u in nodes}
+        else:
+            pers = {u: max(0.0, personalization.get(u, 0.0)) / total_p for u in nodes}
+    else:
+        pers = {u: 1.0 / n for u in nodes}
+
+    rank = dict(pers)
+    weighted_deg = {u: sum(undirected[u].values()) for u in nodes}
+
+    for _ in range(iterations):
+        new_rank = {u: (1.0 - damping) * pers[u] for u in nodes}
+        dangling_mass = sum(rank[u] for u in nodes if weighted_deg[u] == 0.0)
+        if dangling_mass > 0.0:
+            for u in nodes:
+                new_rank[u] += damping * dangling_mass * pers[u]
+        for u in nodes:
+            deg = weighted_deg[u]
+            if deg == 0.0:
+                continue
+            share = damping * rank[u] / deg
+            for v, w in undirected[u].items():
+                new_rank[v] += share * w
+        rank = new_rank
+
+    return {u: round(rank[u], 6) for u in nodes}
+
+
+def compute_betweenness(undirected: dict[str, dict[str, float]]) -> dict[str, float]:
+    """Brandes algorithm for unweighted undirected betweenness centrality."""
+    nodes = sorted(undirected.keys())
+    n = len(nodes)
+    cb = {v: 0.0 for v in nodes}
+    if n < 3:
+        return cb
+
+    for s in nodes:
+        stack: list[str] = []
+        pred: dict[str, list[str]] = {w: [] for w in nodes}
+        sigma: dict[str, float] = {w: 0.0 for w in nodes}
+        dist: dict[str, int] = {w: -1 for w in nodes}
+        sigma[s] = 1.0
+        dist[s] = 0
+        queue: collections.deque[str] = collections.deque([s])
+
+        while queue:
+            v = queue.popleft()
+            stack.append(v)
+            for w in sorted(undirected[v].keys()):
+                if dist[w] < 0:
+                    queue.append(w)
+                    dist[w] = dist[v] + 1
+                if dist[w] == dist[v] + 1:
+                    sigma[w] += sigma[v]
+                    pred[w].append(v)
+
+        delta: dict[str, float] = {v: 0.0 for v in nodes}
+        while stack:
+            w = stack.pop()
+            for v in pred[w]:
+                if sigma[w] > 0:
+                    delta[v] += (sigma[v] / sigma[w]) * (1.0 + delta[w])
+            if w != s:
+                cb[w] += delta[w]
+
+    scale = 1.0 / ((n - 1) * (n - 2))
+    return {v: round((cb[v] / 2.0) * scale * 2.0, 6) for v in nodes}
+
+
+def detect_communities(undirected: dict[str, dict[str, float]]) -> list[list[str]]:
+    """Deterministic greedy modularity optimization (single-level Louvain pass)."""
+    nodes = sorted(undirected.keys())
+    if not nodes:
+        return []
+
+    k = {u: sum(undirected[u].values()) for u in nodes}
+    two_m = sum(k.values())
+    if two_m == 0.0:
+        return [[u] for u in nodes]
+
+    comm: dict[str, int] = {u: idx for idx, u in enumerate(nodes)}
+    comm_tot: dict[int, float] = {idx: k[u] for idx, u in enumerate(nodes)}
+
+    for _ in range(25):
+        moved = False
+        for u in nodes:
+            if k[u] == 0.0:
+                continue
+            cur_c = comm[u]
+            comm_tot[cur_c] -= k[u]
+
+            neighbor_weights: dict[int, float] = collections.defaultdict(float)
+            for v, w in undirected[u].items():
+                neighbor_weights[comm[v]] += w
+
+            best_c = cur_c
+            best_gain = 0.0
+            for cand_c in sorted(neighbor_weights.keys()):
+                k_i_in = neighbor_weights[cand_c]
+                gain = k_i_in - (k[u] * comm_tot[cand_c]) / two_m
+                if gain > best_gain + 1e-12:
+                    best_gain = gain
+                    best_c = cand_c
+
+            comm[u] = best_c
+            comm_tot[best_c] += k[u]
+            if best_c != cur_c:
+                moved = True
+        if not moved:
+            break
+
+    groups: dict[int, list[str]] = collections.defaultdict(list)
+    for u in nodes:
+        groups[comm[u]].append(u)
+    result = [sorted(members) for members in groups.values()]
+    result.sort(key=lambda m: (-len(m), m[0]))
+    return result
+
+
+def topological_depends_on(topics: list[Topic]) -> tuple[list[str], list[str]]:
+    """Return (ordered_ids, cycle_nodes) where B precedes A whenever A depends_on B."""
+    node_ids = sorted(t.id for t in topics)
+    id_set = set(node_ids)
+    # Prerequisite edge: prereq -> dependent
+    adj: dict[str, list[str]] = {u: [] for u in node_ids}
+    indeg: dict[str, int] = {u: 0 for u in node_ids}
+
+    for topic in topics:
+        seen_prereqs: set[str] = set()
+        for edge in topic.edges:
+            if edge.type == "depends_on" and edge.target in id_set and edge.target not in seen_prereqs:
+                seen_prereqs.add(edge.target)
+                adj[edge.target].append(topic.id)
+                indeg[topic.id] += 1
+
+    for u in adj:
+        adj[u].sort()
+
+    ready = sorted(u for u in node_ids if indeg[u] == 0)
+    order: list[str] = []
+    while ready:
+        u = ready.pop(0)
+        order.append(u)
+        for v in adj[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                ready.append(v)
+                ready.sort()
+
+    if len(order) == len(node_ids):
+        return order, []
+
+    cycle_nodes = sorted(u for u in node_ids if indeg[u] > 0)
+    return order, cycle_nodes
+
+
+# ---------------------------------------------------------------------------
+# Artifact compilation (graph.json, GRAPH_REPORT.md, tree.json, index.sqlite)
+# ---------------------------------------------------------------------------
+
+
+def compile_graph_data(
+    domains: list[dict[str, Any]],
+    topics: list[Topic],
+) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    topic_by_id = {t.id: t for t in topics}
+    outgoing, incoming, undirected = build_adjacency(topics)
+    pr = compute_pagerank(undirected)
+    btw = compute_betweenness(undirected)
+    communities = detect_communities(undirected)
+    topo_order, cycle_nodes = topological_depends_on(topics)
+
+    node_community: dict[str, int] = {}
+    for c_idx, members in enumerate(communities, start=1):
+        for m in members:
+            node_community[m] = c_idx
+
+    nodes_json: list[dict[str, Any]] = []
+    for t in sorted(topics, key=lambda x: x.id):
+        nodes_json.append(
+            {
+                "id": t.id,
+                "title": t.title,
+                "domain": t.domain,
+                "kind": t.kind,
+                "profiles": t.profiles,
+                "ecu_families": t.ecu_families,
+                "keywords": t.keywords,
+                "sources": t.sources,
+                "updated": t.updated,
+                "summary_l0": t.summary_l0,
+                "path": t.rel_path,
+                "in_degree": len(incoming[t.id]),
+                "out_degree": len(outgoing[t.id]),
+                "pagerank": pr.get(t.id, 0.0),
+                "betweenness": btw.get(t.id, 0.0),
+                "community": node_community.get(t.id, 0),
+            }
+        )
+
+    edges_json: list[dict[str, Any]] = []
+    for t in sorted(topics, key=lambda x: x.id):
+        for e in t.edges:
+            if e.target in topic_by_id:
+                edges_json.append(
+                    {
+                        "source": e.source,
+                        "target": e.target,
+                        "type": e.type,
+                        "note": e.note,
+                    }
+                )
+
+    cross_domain_bridges: list[dict[str, Any]] = []
+    for t in sorted(topics, key=lambda x: (-btw.get(x.id, 0.0), -pr.get(x.id, 0.0), x.id)):
+        neighbor_domains = {
+            topic_by_id[nb].domain for nb in undirected[t.id].keys() if nb in topic_by_id
+        }
+        neighbor_domains.discard(t.domain)
+        if neighbor_domains:
+            cross_domain_bridges.append(
+                {
+                    "id": t.id,
+                    "domain": t.domain,
+                    "connected_domains": sorted(neighbor_domains),
+                    "betweenness": btw.get(t.id, 0.0),
+                    "pagerank": pr.get(t.id, 0.0),
+                }
+            )
+
+    god_nodes = sorted(
+        nodes_json,
+        key=lambda n: (-n["pagerank"], -(n["in_degree"] + n["out_degree"]), n["id"]),
+    )[:12]
+
+    communities_json: list[dict[str, Any]] = []
+    for idx, members in enumerate(communities, start=1):
+        dom_counts = collections.Counter(topic_by_id[m].domain for m in members)
+        communities_json.append(
+            {
+                "id": idx,
+                "size": len(members),
+                "primary_domains": [d for d, _ in dom_counts.most_common(3)],
+                "members": members,
+            }
+        )
+
+    graph_obj: dict[str, Any] = {
+        "schema_version": 1,
+        "stats": {
+            "domains": len(domains),
+            "topics": len(topics),
+            "edges": len(edges_json),
+            "communities": len(communities_json),
+            "depends_on_acyclic": len(cycle_nodes) == 0,
+        },
+        "god_nodes": [n["id"] for n in god_nodes],
+        "topological_calibration_order": topo_order,
+        "cycle_nodes": cycle_nodes,
+        "communities": communities_json,
+        "cross_domain_bridges": cross_domain_bridges[:15],
+        "nodes": nodes_json,
+        "edges": edges_json,
+    }
+
+    # Build tree.json (PageIndex / OpenViking style L0 hierarchy)
+    topics_by_domain: dict[str, list[Topic]] = collections.defaultdict(list)
+    for t in topics:
+        topics_by_domain[t.domain].append(t)
+
+    tree_domains: list[dict[str, Any]] = []
+    for dom in domains:
+        d_id = dom["id"]
+        d_topics = sorted(topics_by_domain.get(d_id, []), key=lambda x: x.id)
+        tree_domains.append(
+            {
+                "id": d_id,
+                "title": dom["title"],
+                "profiles": dom["profiles"],
+                "summary": dom["summary"],
+                "topic_count": len(d_topics),
+                "topics": [
+                    {
+                        "id": t.id,
+                        "title": t.title,
+                        "kind": t.kind,
+                        "profiles": t.profiles,
+                        "summary_l0": t.summary_l0,
+                        "path": t.rel_path,
+                        "sections": t.headings,
+                    }
+                    for t in d_topics
+                ],
+            }
+        )
+
+    tree_obj: dict[str, Any] = {
+        "schema_version": 1,
+        "domains": tree_domains,
+    }
+
+    report_md = render_graph_report(domains, topics, graph_obj, topics_by_domain)
+    return graph_obj, report_md, tree_obj
+
+
+def render_graph_report(
+    domains: list[dict[str, Any]],
+    topics: list[Topic],
+    graph_obj: dict[str, Any],
+    topics_by_domain: dict[str, list[Topic]],
+) -> str:
+    topic_by_id = {t.id: t for t in topics}
+    stats = graph_obj["stats"]
+    lines: list[str] = [
+        "# Knowledge Graph Report",
+        "",
+        "Generated deterministically by `python3 tools/kb.py build`. Do not edit by hand.",
+        "",
+        "## Overview",
+        f"- Domains: {stats['domains']}",
+        f"- Topics: {stats['topics']}",
+        f"- Typed edges: {stats['edges']}",
+        f"- Detected communities: {stats['communities']}",
+        f"- `depends_on` DAG valid: {'yes' if stats['depends_on_acyclic'] else 'NO (cycle detected)'}",
+        "",
+        "## Domain Coverage",
+        "| Domain | Profiles | Topics | Summary |",
+        "|---|---|---|---|",
+    ]
+    for dom in domains:
+        d_id = dom["id"]
+        count = len(topics_by_domain.get(d_id, []))
+        profs = ", ".join(dom["profiles"])
+        lines.append(f"| `{d_id}` | {profs} | {count} | {dom['summary']} |")
+
+    lines.extend(["", "## God Nodes (Central Hubs)"])
+    if not graph_obj["god_nodes"]:
+        lines.append("- None yet (populate `topics/` and run `python3 tools/kb.py build`).")
+    else:
+        node_map = {n["id"]: n for n in graph_obj["nodes"]}
+        lines.append("| Topic ID | Domain | Kind | Degree (in/out) | PageRank | Summary |")
+        lines.append("|---|---|---|---|---|---|")
+        for nid in graph_obj["god_nodes"]:
+            n = node_map[nid]
+            lines.append(
+                f"| `{nid}` | `{n['domain']}` | `{n['kind']}` | "
+                f"{n['in_degree']}/{n['out_degree']} | {n['pagerank']:.4f} | {n['summary_l0']} |"
+            )
+
+    lines.extend(["", "## Cross-Domain Bridges"])
+    bridges = graph_obj["cross_domain_bridges"]
+    if not bridges:
+        lines.append("- No cross-domain edges compiled yet.")
+    else:
+        for b in bridges[:10]:
+            connected = ", ".join(f"`{d}`" for d in b["connected_domains"])
+            lines.append(
+                f"- `{b['id']}` (`{b['domain']}`) -> bridges to {connected} "
+                f"(betweenness={b['betweenness']:.4f})"
+            )
+
+    lines.extend(["", "## Communities"])
+    comms = graph_obj["communities"]
+    if not comms:
+        lines.append("- No topic communities compiled yet.")
+    else:
+        for c in comms:
+            doms = ", ".join(f"`{d}`" for d in c["primary_domains"])
+            members = ", ".join(f"`{m}`" for m in c["members"][:10])
+            suffix = f" (+{len(c['members']) - 10} more)" if len(c["members"]) > 10 else ""
+            lines.append(f"- **Community {c['id']}** (size {c['size']}, domains: {doms}): {members}{suffix}")
+
+    lines.extend(["", "## Topological Calibration Order (`depends_on` DAG)"])
+    topo = [nid for nid in graph_obj["topological_calibration_order"] if nid in topic_by_id]
+    # Show nodes that actually participate in depends_on edges first
+    dep_participants: set[str] = set()
+    for e in graph_obj["edges"]:
+        if e["type"] == "depends_on":
+            dep_participants.add(e["source"])
+            dep_participants.add(e["target"])
+    ordered_deps = [nid for nid in topo if nid in dep_participants]
+    if not ordered_deps:
+        lines.append("- No `depends_on` chains compiled yet.")
+    else:
+        for idx, nid in enumerate(ordered_deps, start=1):
+            lines.append(f"{idx}. `{nid}` -- {topic_by_id[nid].title}")
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def build_sqlite_index(root: Path, topics: list[Topic]) -> Path:
+    build_dir = root / "build"
+    build_dir.mkdir(parents=True, exist_ok=True)
+    db_path = build_dir / "index.sqlite"
+    if db_path.exists():
+        db_path.unlink()
+
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute(
+            """
+            CREATE VIRTUAL TABLE topics_fts USING fts5(
+                id,
+                title,
+                domain,
+                kind,
+                profiles,
+                ecu_families,
+                keywords,
+                summary_l0,
+                l1_body,
+                full_body,
+                tokenize = 'porter unicode61'
+            )
+            """
+        )
+        for t in sorted(topics, key=lambda x: x.id):
+            conn.execute(
+                "INSERT INTO topics_fts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    t.id,
+                    t.title,
+                    t.domain,
+                    t.kind,
+                    " ".join(t.profiles),
+                    " ".join(t.ecu_families),
+                    " ".join(t.keywords),
+                    t.summary_l0,
+                    t.l1_body,
+                    t.full_body,
+                ),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+    return db_path
+
+
+def write_compiled_artifacts(root: Path) -> dict[str, Any]:
+    domains = load_domains(root)
+    topics = load_topics(root)
+    graph_obj, report_md, tree_obj = compile_graph_data(domains, topics)
+
+    build_dir = root / "build"
+    build_dir.mkdir(parents=True, exist_ok=True)
+
+    (build_dir / "graph.json").write_text(
+        json.dumps(graph_obj, indent=2, ensure_ascii=True) + "\n", encoding="utf-8"
+    )
+    (build_dir / "GRAPH_REPORT.md").write_text(report_md, encoding="utf-8")
+    (build_dir / "tree.json").write_text(
+        json.dumps(tree_obj, indent=2, ensure_ascii=True) + "\n", encoding="utf-8"
+    )
+    build_sqlite_index(root, topics)
+    return graph_obj
+
+
+# ---------------------------------------------------------------------------
+# Bootstrap assembly
+# ---------------------------------------------------------------------------
+
+
+def assemble_bootstrap(root: Path, profile: str) -> str:
+    if profile != "all" and profile not in VALID_PROFILE_SET:
+        raise ValueError(f"Unknown profile '{profile}'. Valid: all, {', '.join(VALID_PROFILES)}")
+
+    boot_dir = root / "bootstrap"
+    parts: list[str] = [
+        f"# Engine Calibration KB Bootstrap (profile: {profile})",
+        "",
+        "Use `python3 tools/kb.py search|show|impact|path|diagnose` to query deeper L1/L2 knowledge on demand.",
+    ]
+
+    for fname in CORE_BOOTSTRAP_FILES:
+        fpath = boot_dir / fname
+        if fpath.exists():
+            parts.extend(["", "---", "", fpath.read_text(encoding="utf-8").strip()])
+
+    selected_profiles = list(VALID_PROFILES) if profile == "all" else [profile]
+    for prof in selected_profiles:
+        pfile = boot_dir / "profiles" / f"{prof}.md"
+        if pfile.exists():
+            parts.extend(["", "---", "", pfile.read_text(encoding="utf-8").strip()])
+
+    # Dynamic compact routing map (domains + top graph hubs for profile)
+    domains = load_domains(root)
+    topics = load_topics(root)
+    filtered_domains = [
+        d for d in domains if profile == "all" or profile in d.get("profiles", [])
+    ]
+    filtered_topics = [
+        t for t in topics if profile == "all" or profile in t.profiles
+    ]
+    topics_by_domain: dict[str, list[Topic]] = collections.defaultdict(list)
+    for t in filtered_topics:
+        topics_by_domain[t.domain].append(t)
+
+    routing_lines = [
+        "",
+        "---",
+        "",
+        "## Routing Map & CLI Quick Commands",
+        "- `python3 tools/kb.py search \"<query>\"` -- FTS5 + graph PPR multi-hop search",
+        "- `python3 tools/kb.py show <id> --level l1|l2` -- inspect topic invariants (L1) or full card (L2)",
+        "- `python3 tools/kb.py impact <id>` -- trace physical & calibration blast radius",
+        "- `python3 tools/kb.py path <from_id> <to_id>` -- trace causal chain between two topics",
+        "- `python3 tools/kb.py diagnose \"<symptom>\"` -- reverse-trace root causes for log/drivability issues",
+        "",
+        "| Domain | Topics | Scope |",
+        "|---|---|---|",
+    ]
+    for dom in filtered_domains:
+        d_id = dom["id"]
+        count = len(topics_by_domain.get(d_id, []))
+        routing_lines.append(f"| `{d_id}` | {count} | {dom['summary']} |")
+
+    if filtered_topics:
+        _, _, undirected = build_adjacency(filtered_topics)
+        pr = compute_pagerank(undirected)
+        top_hubs = sorted(
+            filtered_topics, key=lambda t: (-pr.get(t.id, 0.0), t.id)
+        )[:8]
+        routing_lines.extend(["", "### Top Graph Hubs (God Nodes)"])
+        for hub in top_hubs:
+            routing_lines.append(f"- `{hub.id}` (`{hub.domain}`): {hub.summary_l0}")
+
+    parts.extend(routing_lines)
+    parts.append("")
+    return "\n".join(parts)
+
+
+# ---------------------------------------------------------------------------
+# Search (FTS5 + Personalized PageRank), Impact, Path, Diagnose, Show
+# ---------------------------------------------------------------------------
+
+
+def sanitize_fts_query(raw_query: str) -> str:
+    tokens = re.findall(r"[A-Za-z0-9_]+", raw_query.lower())
+    if not tokens:
+        return ""
+    return " OR ".join(f'"{tok}"*' for tok in tokens)
+
+
+def ensure_index(root: Path, topics: list[Topic]) -> Path:
+    db_path = root / "build" / "index.sqlite"
+    if not db_path.exists():
+        build_sqlite_index(root, topics)
+    return db_path
+
+
+def search_kb(
+    root: Path,
+    query: str,
+    profile: str = "all",
+    limit: int = 8,
+    expand_hops: int = 5,
+) -> dict[str, Any]:
+    topics = load_topics(root)
+    if not topics:
+        return {"query": query, "direct": [], "expanded": []}
+
+    topic_by_id = {t.id: t for t in topics}
+    allowed_ids = {
+        t.id for t in topics if profile == "all" or profile in t.profiles
+    }
+
+    db_path = ensure_index(root, topics)
+    fts_q = sanitize_fts_query(query)
+    direct_hits: list[tuple[str, float]] = []
+
+    if fts_q:
+        conn = sqlite3.connect(db_path)
+        try:
+            rows = conn.execute(
+                """
+                SELECT id, bm25(topics_fts, 10.0, 8.0, 3.0, 2.0, 1.0, 4.0, 8.0, 5.0, 3.0, 1.0) AS score
+                FROM topics_fts
+                WHERE topics_fts MATCH ?
+                ORDER BY score ASC
+                LIMIT ?
+                """,
+                (fts_q, max(limit * 3, 20)),
+            ).fetchall()
+            for tid, score in rows:
+                if tid in allowed_ids:
+                    # FTS5 bm25 returns negative values (more negative = better)
+                    direct_hits.append((tid, float(-score)))
+        finally:
+            conn.close()
+
+    # Fallback substring scan if FTS returned nothing
+    if not direct_hits:
+        tokens = [tok for tok in re.findall(r"[A-Za-z0-9_]+", query.lower()) if len(tok) >= 2]
+        for t in topics:
+            if t.id not in allowed_ids:
+                continue
+            hay = " ".join(
+                [t.id, t.title, t.summary_l0, " ".join(t.keywords), t.full_body]
+            ).lower()
+            matches = sum(1 for tok in tokens if tok in hay)
+            if matches > 0:
+                direct_hits.append((t.id, float(matches)))
+        direct_hits.sort(key=lambda x: (-x[1], x[0]))
+
+    direct_hits = direct_hits[:limit]
+    direct_ids = {tid for tid, _ in direct_hits}
+
+    # Graph expansion via Personalized PageRank (HippoRAG pattern)
+    outgoing, incoming, undirected = build_adjacency(topics)
+    expanded: list[dict[str, Any]] = []
+    if direct_hits:
+        # Convert BM25 magnitudes to positive personalization weights
+        min_s = min(s for _, s in direct_hits)
+        pers = {
+            tid: (score - min_s + 1.0) for tid, score in direct_hits
+        }
+        ppr = compute_pagerank(undirected, damping=0.65, iterations=30, personalization=pers)
+        candidates = [
+            (tid, score)
+            for tid, score in ppr.items()
+            if tid not in direct_ids and tid in allowed_ids and score > 0.0
+        ]
+        candidates.sort(key=lambda x: (-x[1], x[0]))
+
+        for tid, score in candidates[:expand_hops]:
+            # Find an explanatory edge from/to any direct hit if 1-hop
+            link_note = "multi-hop graph neighbor"
+            for e in outgoing[tid]:
+                if e.target in direct_ids:
+                    link_note = f"{tid} --[{e.type}]--> {e.target}: {e.note}"
+                    break
+            else:
+                for e in incoming[tid]:
+                    if e.source in direct_ids:
+                        link_note = f"{e.source} --[{e.type}]--> {tid}: {e.note}"
+                        break
+            t = topic_by_id[tid]
+            expanded.append(
+                {
+                    "id": t.id,
+                    "title": t.title,
+                    "domain": t.domain,
+                    "kind": t.kind,
+                    "ppr_score": round(score, 5),
+                    "summary_l0": t.summary_l0,
+                    "via": link_note,
+                }
+            )
+
+    return {
+        "query": query,
+        "direct": [
+            {
+                "id": tid,
+                "title": topic_by_id[tid].title,
+                "domain": topic_by_id[tid].domain,
+                "kind": topic_by_id[tid].kind,
+                "score": round(score, 4),
+                "summary_l0": topic_by_id[tid].summary_l0,
+            }
+            for tid, score in direct_hits
+        ],
+        "expanded": expanded,
+    }
+
+
+def trace_impact(root: Path, node_id: str, max_depth: int = 3) -> dict[str, Any]:
+    topics = load_topics(root)
+    topic_by_id = {t.id: t for t in topics}
+    if node_id not in topic_by_id:
+        raise KeyError(f"Topic '{node_id}' not found")
+
+    outgoing, incoming, _ = build_adjacency(topics)
+    visited = {node_id}
+    queue: collections.deque[tuple[str, int]] = collections.deque([(node_id, 0)])
+    impacts: list[dict[str, Any]] = []
+
+    while queue:
+        cur, depth = queue.popleft()
+        if depth >= max_depth:
+            continue
+        # Outgoing physical/symptom effects
+        step_edges: list[tuple[str, str, str, str]] = []
+        for e in outgoing[cur]:
+            if e.type in ("affects", "causes_symptom", "tradeoff_with"):
+                step_edges.append((e.target, e.type, "outgoing", e.note))
+        # Incoming dependencies/constraints (if cur changes, dependents/constrained items are impacted)
+        for e in incoming[cur]:
+            if e.type in ("depends_on", "constrained_by", "implemented_by"):
+                step_edges.append((e.source, f"inverse:{e.type}", "incoming", e.note))
+
+        step_edges.sort(key=lambda x: (x[0], x[1]))
+        for nxt, etype, direction, note in step_edges:
+            if nxt in visited:
+                continue
+            visited.add(nxt)
+            impacts.append(
+                {
+                    "depth": depth + 1,
+                    "from": cur,
+                    "id": nxt,
+                    "title": topic_by_id[nxt].title,
+                    "domain": topic_by_id[nxt].domain,
+                    "kind": topic_by_id[nxt].kind,
+                    "relation": etype,
+                    "direction": direction,
+                    "note": note,
+                }
+            )
+            queue.append((nxt, depth + 1))
+
+    return {
+        "root": node_id,
+        "title": topic_by_id[node_id].title,
+        "max_depth": max_depth,
+        "impacted": impacts,
+    }
+
+
+def find_path(root: Path, src: str, dst: str) -> dict[str, Any]:
+    topics = load_topics(root)
+    topic_by_id = {t.id: t for t in topics}
+    for nid in (src, dst):
+        if nid not in topic_by_id:
+            raise KeyError(f"Topic '{nid}' not found")
+
+    if src == dst:
+        return {"from": src, "to": dst, "mode": "trivial", "steps": []}
+
+    outgoing, incoming, _ = build_adjacency(topics)
+
+    def bfs(directed_only: bool) -> list[dict[str, str]] | None:
+        visited = {src}
+        parent: dict[str, tuple[str, dict[str, str]]] = {}
+        q: collections.deque[str] = collections.deque([src])
+        while q:
+            u = q.popleft()
+            neighbors: list[tuple[str, dict[str, str]]] = []
+            for e in sorted(outgoing[u], key=lambda x: (x.target, x.type)):
+                neighbors.append(
+                    (
+                        e.target,
+                        {
+                            "from": u,
+                            "to": e.target,
+                            "arrow": f"--[{e.type}]-->",
+                            "type": e.type,
+                            "note": e.note,
+                        },
+                    )
+                )
+            if not directed_only:
+                for e in sorted(incoming[u], key=lambda x: (x.source, x.type)):
+                    neighbors.append(
+                        (
+                            e.source,
+                            {
+                                "from": u,
+                                "to": e.source,
+                                "arrow": f"<--[{e.type}]--",
+                                "type": e.type,
+                                "note": e.note,
+                            },
+                        )
+                    )
+            for v, step in neighbors:
+                if v in visited:
+                    continue
+                visited.add(v)
+                parent[v] = (u, step)
+                if v == dst:
+                    chain: list[dict[str, str]] = []
+                    cur = dst
+                    while cur != src:
+                        prev, st = parent[cur]
+                        chain.append(st)
+                        cur = prev
+                    chain.reverse()
+                    return chain
+                q.append(v)
+        return None
+
+    steps = bfs(directed_only=True)
+    mode = "directed"
+    if steps is None:
+        steps = bfs(directed_only=False)
+        mode = "undirected"
+    return {
+        "from": src,
+        "to": dst,
+        "mode": mode if steps is not None else "unreachable",
+        "steps": steps or [],
+    }
+
+
+def diagnose_symptom(root: Path, query: str) -> dict[str, Any]:
+    topics = load_topics(root)
+    topic_by_id = {t.id: t for t in topics}
+    outgoing, incoming, _ = build_adjacency(topics)
+
+    symptoms = [t for t in topics if t.kind == "symptom"]
+    q_low = query.lower().strip()
+
+    matched_symptoms: list[Topic] = []
+    if query in topic_by_id and topic_by_id[query].kind == "symptom":
+        matched_symptoms = [topic_by_id[query]]
+    else:
+        tokens = [tok for tok in re.findall(r"[A-Za-z0-9_]+", q_low) if len(tok) >= 2]
+        scored: list[tuple[int, Topic]] = []
+        for s in symptoms:
+            hay = " ".join([s.id, s.title, s.summary_l0, " ".join(s.keywords), s.l1_body]).lower()
+            score = sum(2 if tok in s.id or tok in s.title.lower() else 1 for tok in tokens if tok in hay)
+            if score > 0:
+                scored.append((score, s))
+        scored.sort(key=lambda x: (-x[0], x[1].id))
+        matched_symptoms = [s for _, s in scored[:5]]
+
+    results: list[dict[str, Any]] = []
+    for sym in matched_symptoms:
+        direct_causes: list[dict[str, Any]] = []
+        for e in sorted(incoming[sym.id], key=lambda x: x.source):
+            if e.type == "causes_symptom":
+                cause_topic = topic_by_id[e.source]
+                prereqs = [
+                    {"id": pe.target, "note": pe.note}
+                    for pe in outgoing[cause_topic.id]
+                    if pe.type == "depends_on" and pe.target in topic_by_id
+                ]
+                direct_causes.append(
+                    {
+                        "id": cause_topic.id,
+                        "title": cause_topic.title,
+                        "domain": cause_topic.domain,
+                        "mechanism": e.note,
+                        "verify_first": prereqs,
+                    }
+                )
+        results.append(
+            {
+                "symptom_id": sym.id,
+                "title": sym.title,
+                "summary_l0": sym.summary_l0,
+                "causes": direct_causes,
+            }
+        )
+
+    return {"query": query, "matches": results}
+
+
+# ---------------------------------------------------------------------------
+# Validation (`check`)
+# ---------------------------------------------------------------------------
+
+
+def check_kb(root: Path, require_fresh_build: bool = True) -> list[str]:
+    errors: list[str] = []
+
+    try:
+        domains = load_domains(root)
+    except Exception as exc:
+        return [f"domains.toml: {exc}"]
+
+    try:
+        sources = load_sources(root)
+    except Exception as exc:
+        return [f"sources.toml: {exc}"]
+
+    domain_ids = {d["id"] for d in domains}
+    source_ids = set(sources.keys())
+
+    # Validate bootstrap files exist
+    boot_dir = root / "bootstrap"
+    for fname in CORE_BOOTSTRAP_FILES:
+        if not (boot_dir / fname).exists():
+            errors.append(f"Missing core bootstrap file: bootstrap/{fname}")
+    for prof in VALID_PROFILES:
+        if not (boot_dir / "profiles" / f"{prof}.md").exists():
+            errors.append(f"Missing profile bootstrap file: bootstrap/profiles/{prof}.md")
+
+    # Parse and validate all topics
+    topics: list[Topic] = []
+    seen_ids: dict[str, str] = {}
+    topics_dir = root / "topics"
+    if topics_dir.exists():
+        for path in sorted(p for p in topics_dir.rglob("*.md") if p.is_file()):
+            rel_path = path.relative_to(root).as_posix()
+            try:
+                t = parse_topic_file(path, root)
+            except Exception as exc:
+                errors.append(str(exc))
+                continue
+            topics.append(t)
+
+            if not t.id or not re.fullmatch(r"[a-z0-9_]+", t.id):
+                errors.append(f"{rel_path}: invalid or missing snake_case id '{t.id}'")
+            elif t.id in seen_ids:
+                errors.append(f"{rel_path}: duplicate id '{t.id}' (already in {seen_ids[t.id]})")
+            else:
+                seen_ids[t.id] = rel_path
+
+            if not t.title:
+                errors.append(f"{rel_path}: missing title")
+            if t.domain not in domain_ids:
+                errors.append(f"{rel_path}: unknown domain '{t.domain}'")
+            expected_parent = path.parent.name
+            if t.domain != expected_parent:
+                errors.append(
+                    f"{rel_path}: domain '{t.domain}' does not match parent directory '{expected_parent}'"
+                )
+            if t.kind not in VALID_KINDS:
+                errors.append(f"{rel_path}: invalid kind '{t.kind}'")
+            if not t.profiles or any(p not in VALID_PROFILE_SET for p in t.profiles):
+                errors.append(f"{rel_path}: invalid profiles {t.profiles}")
+            if not t.ecu_families:
+                errors.append(f"{rel_path}: ecu_families must be non-empty")
+            if not t.keywords:
+                errors.append(f"{rel_path}: keywords must be non-empty")
+            if not t.sources:
+                errors.append(f"{rel_path}: sources must be non-empty")
+            else:
+                for sid in t.sources:
+                    if sid not in source_ids:
+                        errors.append(f"{rel_path}: unknown source id '{sid}'")
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", t.updated):
+                errors.append(f"{rel_path}: updated must be YYYY-MM-DD (got '{t.updated}')")
+            if not t.summary_l0:
+                errors.append(f"{rel_path}: missing summary_l0")
+            elif len(t.summary_l0) > SUMMARY_L0_MAX_CHARS:
+                errors.append(
+                    f"{rel_path}: summary_l0 exceeds {SUMMARY_L0_MAX_CHARS} chars ({len(t.summary_l0)})"
+                )
+            if not t.l1_body:
+                errors.append(f"{rel_path}: missing '## L1: ...' section")
+
+    # Validate edges & DAG acyclicity
+    id_set = set(seen_ids.keys())
+    for t in topics:
+        for e in t.edges:
+            if e.type not in VALID_EDGE_TYPES:
+                errors.append(f"{t.rel_path}: invalid edge type '{e.type}'")
+            if not e.target or e.target not in id_set:
+                errors.append(f"{t.rel_path}: dangling edge target '{e.target}'")
+            if e.target == t.id:
+                errors.append(f"{t.rel_path}: self-loop edge on '{t.id}'")
+            if not e.note:
+                errors.append(f"{t.rel_path}: edge to '{e.target}' missing note")
+
+    _, cycle_nodes = topological_depends_on(topics)
+    if cycle_nodes:
+        errors.append(f"depends_on cycle detected involving: {', '.join(cycle_nodes)}")
+
+    # Validate bootstrap size budgets
+    for prof in ("all", *VALID_PROFILES):
+        try:
+            text = assemble_bootstrap(root, prof)
+            size = len(text.encode("utf-8"))
+            budget = BOOTSTRAP_ALL_BUDGET_BYTES if prof == "all" else BOOTSTRAP_SINGLE_BUDGET_BYTES
+            if size > budget:
+                errors.append(
+                    f"Bootstrap profile '{prof}' exceeds budget: {size} bytes > {budget} bytes"
+                )
+        except Exception as exc:
+            errors.append(f"Bootstrap profile '{prof}' failed: {exc}")
+
+    # Validate compiled artifacts freshness
+    if require_fresh_build and not errors:
+        graph_obj, report_md, tree_obj = compile_graph_data(domains, topics)
+        expected_files = {
+            "graph.json": json.dumps(graph_obj, indent=2, ensure_ascii=True) + "\n",
+            "GRAPH_REPORT.md": report_md,
+            "tree.json": json.dumps(tree_obj, indent=2, ensure_ascii=True) + "\n",
+        }
+        build_dir = root / "build"
+        for fname, expected in expected_files.items():
+            fpath = build_dir / fname
+            if not fpath.exists():
+                errors.append(f"Missing compiled artifact: build/{fname} (run `python3 tools/kb.py build`)")
+            elif fpath.read_text(encoding="utf-8") != expected:
+                errors.append(f"Stale compiled artifact: build/{fname} (run `python3 tools/kb.py build`)")
+
+    return errors
+
+
+# ---------------------------------------------------------------------------
+# CLI formatting and subcommands
+# ---------------------------------------------------------------------------
+
+
+def cmd_build(args: argparse.Namespace, root: Path) -> int:
+    graph_obj = write_compiled_artifacts(root)
+    stats = graph_obj["stats"]
+    print(
+        f"Built KB artifacts: {stats['domains']} domains, {stats['topics']} topics, "
+        f"{stats['edges']} edges, {stats['communities']} communities -> build/"
+    )
+    return 0
+
+
+def cmd_bootstrap(args: argparse.Namespace, root: Path) -> int:
+    print(assemble_bootstrap(root, args.profile))
+    return 0
+
+
+def cmd_search(args: argparse.Namespace, root: Path) -> int:
+    res = search_kb(root, args.query, profile=args.profile, limit=args.limit, expand_hops=args.expand)
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=True))
+        return 0
+    print(f"Query: {res['query']}")
+    print("\n## Direct Matches")
+    if not res["direct"]:
+        print("- No direct matches.")
+    for item in res["direct"]:
+        print(
+            f"- `{item['id']}` ({item['domain']} / {item['kind']}, score={item['score']}): "
+            f"{item['title']} -- {item['summary_l0']}"
+        )
+    if res["expanded"]:
+        print("\n## Graph-Expanded Context (PPR 1-2 hops)")
+        for item in res["expanded"]:
+            print(
+                f"- `{item['id']}` ({item['domain']}, ppr={item['ppr_score']}): "
+                f"{item['title']}\n  via: {item['via']}"
+            )
+    return 0
+
+
+def cmd_show(args: argparse.Namespace, root: Path) -> int:
+    topics = load_topics(root)
+    sources = load_sources(root)
+    topic_by_id = {t.id: t for t in topics}
+    if args.topic_id not in topic_by_id:
+        print(f"Error: topic '{args.topic_id}' not found.", file=sys.stderr)
+        return 1
+    t = topic_by_id[args.topic_id]
+    outgoing, incoming, _ = build_adjacency(topics)
+
+    if args.level == "l0":
+        print(f"`{t.id}` [{t.domain} / {t.kind}]: {t.summary_l0}")
+        return 0
+
+    print(f"# {t.title} (`{t.id}`)")
+    print(
+        f"Domain: `{t.domain}` | Kind: `{t.kind}` | Profiles: `{', '.join(t.profiles)}` | "
+        f"Updated: `{t.updated}`"
+    )
+    print(f"ECU Families: `{', '.join(t.ecu_families)}`")
+    print()
+    if args.level == "l1":
+        print(t.l1_body)
+    else:
+        print(t.full_body)
+
+    if outgoing[t.id] or incoming[t.id]:
+        print("\n## Graph Relations")
+        for e in outgoing[t.id]:
+            print(f"- `--[{e.type}]-->` `{e.target}`: {e.note}")
+        for e in incoming[t.id]:
+            print(f"- `<--[{e.type}]--` `{e.source}`: {e.note}")
+
+    print("\n## Sources")
+    for sid in t.sources:
+        src = sources.get(sid)
+        if src:
+            print(f"- `{sid}` ({src['access']}): {src['title']} -- {src['url']}")
+        else:
+            print(f"- `{sid}`")
+    return 0
+
+
+def cmd_impact(args: argparse.Namespace, root: Path) -> int:
+    try:
+        res = trace_impact(root, args.topic_id, max_depth=args.depth)
+    except KeyError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=True))
+        return 0
+    print(f"# Impact Analysis for `{res['root']}` ({res['title']})")
+    if not res["impacted"]:
+        print("- No downstream impacts found.")
+        return 0
+    for item in res["impacted"]:
+        indent = "  " * (item["depth"] - 1)
+        print(
+            f"{indent}- [hop {item['depth']}] `{item['id']}` ({item['domain']} / {item['kind']}) "
+            f"via `{item['relation']}` from `{item['from']}`: {item['note']}"
+        )
+    return 0
+
+
+def cmd_path(args: argparse.Namespace, root: Path) -> int:
+    try:
+        res = find_path(root, args.from_id, args.to_id)
+    except KeyError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=True))
+        return 0
+    print(f"# Path: `{res['from']}` -> `{res['to']}` (mode: {res['mode']})")
+    if res["mode"] == "unreachable":
+        print("- No path exists between these topics.")
+        return 0
+    for idx, step in enumerate(res["steps"], start=1):
+        print(f"{idx}. `{step['from']}` {step['arrow']} `{step['to']}` -- {step['note']}")
+    return 0
+
+
+def cmd_diagnose(args: argparse.Namespace, root: Path) -> int:
+    res = diagnose_symptom(root, args.symptom)
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=True))
+        return 0
+    print(f"# Symptom Diagnosis: {res['query']}")
+    if not res["matches"]:
+        print("- No matching symptom nodes found.")
+        return 0
+    for m in res["matches"]:
+        print(f"\n## `{m['symptom_id']}` -- {m['title']}")
+        print(m["summary_l0"])
+        if not m["causes"]:
+            print("- No linked root causes yet.")
+        for c in m["causes"]:
+            print(f"- **Cause:** `{c['id']}` ({c['domain']}) -- {c['mechanism']}")
+            if c["verify_first"]:
+                prereqs = ", ".join(f"`{p['id']}`" for p in c["verify_first"])
+                print(f"  Verify prerequisites first: {prereqs}")
+    return 0
+
+
+def cmd_list(args: argparse.Namespace, root: Path) -> int:
+    domains = load_domains(root)
+    topics = load_topics(root)
+    by_dom: dict[str, list[Topic]] = collections.defaultdict(list)
+    for t in topics:
+        if args.profile == "all" or args.profile in t.profiles:
+            by_dom[t.domain].append(t)
+
+    for dom in domains:
+        if args.profile != "all" and args.profile not in dom["profiles"]:
+            continue
+        d_id = dom["id"]
+        d_topics = sorted(by_dom.get(d_id, []), key=lambda x: x.id)
+        print(f"{d_id} ({len(d_topics)} topics) -- {dom['title']}")
+        for t in d_topics:
+            print(f"  - {t.id} [{t.kind}]: {t.title}")
+    return 0
+
+
+def cmd_sources(args: argparse.Namespace, root: Path) -> int:
+    sources = load_sources(root)
+    for sid in sorted(sources.keys()):
+        s = sources[sid]
+        if args.domain and args.domain not in s.get("domains", []):
+            continue
+        print(f"- {sid} [{s['access']}]: {s['title']} ({s['url']})")
+    return 0
+
+
+def cmd_check(args: argparse.Namespace, root: Path) -> int:
+    errors = check_kb(root, require_fresh_build=not args.skip_build_check)
+    if errors:
+        print(f"KB check FAILED with {len(errors)} error(s):", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+    topics = load_topics(root)
+    domains = load_domains(root)
+    print(f"KB check PASSED ({len(domains)} domains, {len(topics)} topics, bootstrap budgets OK).")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="Engine Calibration Knowledge Base CLI")
+    p.add_argument("--root", type=Path, default=None, help="Override KB repository root path")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    sp = sub.add_parser("build", help="Compile graph.json, GRAPH_REPORT.md, tree.json, and index.sqlite")
+    sp.set_defaults(func=cmd_build)
+
+    sp = sub.add_parser("bootstrap", help="Output compact startup context for an agent")
+    sp.add_argument("--profile", default="all", choices=("all", *VALID_PROFILES))
+    sp.set_defaults(func=cmd_bootstrap)
+
+    sp = sub.add_parser("search", help="Search topics with FTS5 BM25 + graph Personalized PageRank")
+    sp.add_argument("query", help="Search query string")
+    sp.add_argument("--profile", default="all", choices=("all", *VALID_PROFILES))
+    sp.add_argument("--limit", type=int, default=8)
+    sp.add_argument("--expand", type=int, default=5)
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_search)
+
+    sp = sub.add_parser("show", help="Show a topic at L0, L1, or L2 level")
+    sp.add_argument("topic_id", help="Topic id")
+    sp.add_argument("--level", default="l1", choices=("l0", "l1", "l2"))
+    sp.set_defaults(func=cmd_show)
+
+    sp = sub.add_parser("impact", help="Trace physical and calibration impact of changing a topic")
+    sp.add_argument("topic_id", help="Topic id")
+    sp.add_argument("--depth", type=int, default=3)
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_impact)
+
+    sp = sub.add_parser("path", help="Find shortest causal/dependency path between two topics")
+    sp.add_argument("from_id", help="Starting topic id")
+    sp.add_argument("to_id", help="Target topic id")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_path)
+
+    sp = sub.add_parser("diagnose", help="Reverse-trace root causes for a symptom")
+    sp.add_argument("symptom", help="Symptom id or free-text description")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_diagnose)
+
+    sp = sub.add_parser("list", help="List domains and topics")
+    sp.add_argument("--profile", default="all", choices=("all", *VALID_PROFILES))
+    sp.set_defaults(func=cmd_list)
+
+    sp = sub.add_parser("sources", help="List registered provenance sources")
+    sp.add_argument("--domain", default=None, help="Filter by domain id")
+    sp.set_defaults(func=cmd_sources)
+
+    sp = sub.add_parser("check", help="Validate schema, links, DAG acyclicity, budgets, and build freshness")
+    sp.add_argument("--skip-build-check", action="store_true")
+    sp.set_defaults(func=cmd_check)
+
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    root = args.root.resolve() if args.root else default_repo_root()
+    return args.func(args, root)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

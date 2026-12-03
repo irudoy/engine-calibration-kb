@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "stats": {
+    "domains": 15,
+    "topics": 0,
+    "edges": 0,
+    "communities": 0,
+    "depends_on_acyclic": true
+  },
+  "god_nodes": [],
+  "topological_calibration_order": [],
+  "cycle_nodes": [],
+  "communities": [],
+  "cross_domain_bridges": [],
+  "nodes": [],
+  "edges": []
+}

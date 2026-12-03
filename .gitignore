@@ -1,0 +1,10 @@
+# Compiled binary / ephemeral search index (rebuilt via `python3 tools/kb.py build`)
+build/index.sqlite
+build/index.sqlite-shm
+build/index.sqlite-wal
+
+# Python / OS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+.pytest_cache/

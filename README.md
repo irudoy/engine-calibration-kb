@@ -1,0 +1,81 @@
+# Engine Calibration Knowledge Base
+
+A local, self-contained, graph-compiled knowledge base covering internal combustion engine calibration across physics, sensors, control theory, spark-ignition (SI), compression-ignition (diesel), hybrid powertrains (HEV/PHEV), alternative fuels, motorsport strategies, and OEM/standalone ECU architectures.
+
+Designed for two primary workflows:
+1. **Compact agent bootstrap** (`bootstrap/`) -- deterministic, profile-scoped startup context loaded before starting a calibration or reverse-engineering task.
+2. **Graph-assisted technical lookup** (`topics/` + `build/` + `tools/kb.py`) -- fast local FTS5 + Personalized PageRank (PPR) search, causal impact analysis, dependency path tracing, and symptom diagnosis with zero external dependencies (Python 3.11+ standard library only).
+
+## Architecture
+
+```text
+engine-calibration-kb/
+├── domains.toml         # Canonical registry of 15 calibration domains
+├── sources.toml         # Provenance registry of open technical sources and textbooks
+├── SCHEMA.md            # Frontmatter, typed-edge ontology, and L1/L2 authoring contract
+├── bootstrap/           # Layer 0: hand-curated startup context + profile overlays
+│   ├── 00-core-invariants.md
+│   ├── 01-ecu-taxonomy.md
+│   ├── 02-formulas-quickref.md
+│   └── profiles/
+│       ├── si.md
+│       ├── diesel.md
+│       ├── hev.md
+│       ├── alt-fuel.md
+│       └── motorsport.md
+├── topics/              # Layer 1: domain-grouped Markdown cards with TOML frontmatter & typed edges
+├── build/               # Compiled deterministic outputs (`kb.py build`)
+│   ├── graph.json       # Full typed graph, centrality metrics, communities, topo order
+│   ├── GRAPH_REPORT.md  # God nodes, communities, calibration order, cross-domain bridges
+│   ├── tree.json        # Hierarchical L0 domain/topic tree
+│   └── index.sqlite     # Local SQLite FTS5 index (gitignored, rebuilt automatically)
+├── tools/
+│   └── kb.py            # Zero-dependency CLI (build, bootstrap, search, show, impact, path, diagnose, check)
+└── tests/
+    └── test_kb.py       # Unit and integrity tests (`python3 -m unittest`)
+```
+
+## Quick Start
+
+```bash
+# Build compiled graph, report, tree, and local FTS5 index
+python3 tools/kb.py build
+
+# Validate schema, provenance, DAG acyclicity, links, and bootstrap size budget
+python3 tools/kb.py check
+
+# Print startup context for an agent (profiles: all, si, diesel, hev, alt-fuel, motorsport)
+python3 tools/kb.py bootstrap --profile si
+
+# Search using FTS5 BM25 + graph Personalized PageRank (returns direct hits + 1-2 hop neighbors)
+python3 tools/kb.py search "wall wetting tip-in lean"
+
+# Read a topic at L0 (1 line), L1 (invariants + equations + edges), or L2 (full article)
+python3 tools/kb.py show <topic_id> --level l1
+
+# Trace what physically or procedurally changes when modifying a parameter/subsystem
+python3 tools/kb.py impact <topic_id>
+
+# Find the shortest causal/dependency path between two concepts
+python3 tools/kb.py path <from_id> <to_id>
+
+# Reverse-trace root causes for a drivability or datalog symptom
+python3 tools/kb.py diagnose "lean spike"
+
+# List domains, coverage, or source provenance
+python3 tools/kb.py list
+python3 tools/kb.py sources
+```
+
+## Manual Agent Integration
+
+To wire this KB into any coding or research agent later, instruct the agent at the start of a calibration task to:
+1. Run `python3 /Users/isrudoy/src/docs/engine-calibration-kb/tools/kb.py bootstrap --profile <profile>` to load core invariants, taxonomy, formulas, and the graph map.
+2. Use `search`, `show --level l1`, `impact`, `path`, and `diagnose` to pull only the exact nodes needed instead of loading the entire repository.
+3. Escalate to `show --level l2` only for the specific topics relevant to the active decision.
+
+## Running Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
