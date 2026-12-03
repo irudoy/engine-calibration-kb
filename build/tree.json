@@ -12,8 +12,89 @@
         "motorsport"
       ],
       "summary": "Otto/Diesel/Atkinson/Miller cycles, combustion phasing (MFB50), stoichiometry, detonation/LSPI, gas exchange, volumetric efficiency.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 4,
+      "topics": [
+        {
+          "id": "gas_exchange_volumetric_efficiency",
+          "title": "Gas Exchange, Wave Tuning, Residuals, and Volumetric Efficiency",
+          "kind": "physics",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Defines volumetric efficiency, intake/exhaust acoustic wave tuning, scavenging, residual gas fraction, and exhaust-to-intake pressure ratio effects on trapped cylinder air mass.",
+          "path": "topics/01-physics-combustion/gas_exchange_volumetric_efficiency.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "knock_detonation_lspi_physics",
+          "title": "Knock, Detonation, Pre-Ignition, and LSPI Physics",
+          "kind": "physics",
+          "profiles": [
+            "si",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Distinguishes end-gas spark knock, hot-spot pre-ignition, and TGDI LSPI via Livengood-Wu autoignition kinetics, cylinder acoustic modes (Draper equation), and fuel octane sensitivity.",
+          "path": "topics/01-physics-combustion/knock_detonation_lspi_physics.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "otto_atkinson_miller_cycles",
+          "title": "Otto, Atkinson, and Miller Thermodynamic Cycles",
+          "kind": "physics",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Relates geometric vs effective compression and expansion ratios across Otto, Atkinson, and Miller cycles to thermal efficiency, pumping losses, and knock margin.",
+          "path": "topics/01-physics-combustion/otto_atkinson_miller_cycles.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "si_combustion_phasing_mfb50",
+          "title": "SI Combustion Phasing, Flame Propagation, and MFB50",
+          "kind": "physics",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Explains SI flame kernel development, turbulent burn duration, Wiebe heat release, and why placing MFB50 near 7-10 deg ATDC achieves Minimum advance for Best Torque (MBT).",
+          "path": "topics/01-physics-combustion/si_combustion_phasing_mfb50.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "02-sensors-actuators",
@@ -26,8 +107,93 @@
         "motorsport"
       ],
       "summary": "Crank/cam triggers, MAF/MAP/Baro/IAT/ECT/TPS/PPS, narrowband/wideband O2 (LSU 4.2/4.9), EGT, knock, flex fuel, PFI/GDI/piezo injectors, coils/dwell, DBW, OCV, wastegate/VGT.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 4,
+      "topics": [
+        {
+          "id": "airflow_pressure_temp_sensors",
+          "title": "Airflow, Pressure, Temperature, and Position Sensors (MAF, MAP, IAT, ECT, TPS/PPS)",
+          "kind": "sensor",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Details operating physics, transfer curves, wiring/pull-up math, heat-soak artifacts, and dual-track safety redundancy for MAF, MAP/Baro, NTC thermistors, and TPS/PPS sensors.",
+          "path": "topics/02-sensors-actuators/airflow_pressure_temp_sensors.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "crank_cam_triggers_sync",
+          "title": "Crank/Cam Position Triggers, Decoding, and Base Timing Sync",
+          "kind": "sensor",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers VR vs Hall crank/cam sensors, missing-tooth and OEM trigger wheel decoding, arming thresholds, phase synchronization, and mandatory timing-light base offset verification.",
+          "path": "topics/02-sensors-actuators/crank_cam_triggers_sync.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "fuel_injectors_coils_actuators",
+          "title": "Fuel Injectors (PFI/GDI), Ignition Coils, DBW, OCV, and Boost Solenoids",
+          "kind": "actuator",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers electrical drive physics, voltage/current profiles, duty limits, and failure modes of PFI/GDI injectors, inductive/CDI coils, DBW H-bridges, VVT OCVs, and boost/VGT solenoids.",
+          "path": "topics/02-sensors-actuators/fuel_injectors_coils_actuators.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "lambda_o2_egt_knock_flex_sensors",
+          "title": "Wideband/Narrowband O2, EGT, Piezo Knock, and Flex-Fuel Sensors",
+          "kind": "sensor",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Explains measurement physics, installation rules, calibration trims, and failure modes of narrowband/wideband lambda (LSU 4.2/4.9/ADV), Type-K EGT, piezo knock, and ethanol content sensors.",
+          "path": "topics/02-sensors-actuators/lambda_o2_egt_knock_flex_sensors.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "03-airflow-load",
@@ -40,8 +206,71 @@
         "motorsport"
       ],
       "summary": "Speed Density, Alpha-N, MAF, hybrid airflow blending, charge-temperature modeling, manifold filling dynamics, GM VVE, Ford Mapped Points/HDFX.",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 3,
+      "topics": [
+        {
+          "id": "maf_alpha_n_hybrid_load",
+          "title": "MAF, Alpha-N, and Hybrid Airflow Load Estimation",
+          "kind": "model",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers direct MAF mass-flow scaling, Alpha-N throttle-based load for ITBs and radical cams, and OEM/standalone MAF-plus-Speed-Density hybrid blending and plausibility strategies.",
+          "path": "topics/03-airflow-load/maf_alpha_n_hybrid_load.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "oem_vve_and_mapped_points",
+          "title": "OEM Airflow Models: Bosch Relative Charge (rl), GM Virtual VE (VVE), and Ford HDFX Mapped Points",
+          "kind": "model",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Explains modern OEM multi-dimensional cylinder-charging architectures: Bosch relative load (rl) with internal residual offset, GM polynomial Virtual VE (VVE), and Ford HDFX cam-angle Mapped Points.",
+          "path": "topics/03-airflow-load/oem_vve_and_mapped_points.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "speed_density_ve_model",
+          "title": "Speed Density, Volumetric Efficiency, and Charge Temperature Modeling",
+          "kind": "model",
+          "profiles": [
+            "si",
+            "diesel",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Computes cylinder air mass from MAP, displacement, VE, and blended IAT/ECT charge temperature, including manifold filling dynamics and barometric pressure corrections.",
+          "path": "topics/03-airflow-load/speed_density_ve_model.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "04-fueling-si",
@@ -53,8 +282,109 @@
         "motorsport"
       ],
       "summary": "Injector characterization (flow, dead-time, SPW, differential pressure), target lambda, wall-wetting (X-tau/EAE), cranking/ASE/WUE/DFCO, GDI/dual injection, injection timing (EOI/SOI).",
-      "topic_count": 0,
-      "topics": []
+      "topic_count": 5,
+      "topics": [
+        {
+          "id": "cranking_ase_wue_dfco",
+          "title": "Cranking, Afterstart Enrichment (ASE), Warm-Up Enrichment (WUE), and DFCO",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Covers engine startability state transitions (Prime -> Cranking -> ASE -> WUE) across coolant temperature and Deceleration Fuel Cut-Off (DFCO) entry/exit hysteresis for smooth drivability.",
+          "path": "topics/04-fueling-si/cranking_ase_wue_dfco.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "gdi_dual_injection_timing",
+          "title": "Injection Timing (EOI/SOI), Gasoline Direct Injection (GDI), and Dual PFI+GDI Staging",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Explains PFI End-of-Injection (EOI) phasing, GDI Start-of-Injection (SOI) and rail-pressure control, multi-pulse split injection, and dual PFI+GDI split-ratio calibration.",
+          "path": "topics/04-fueling-si/gdi_dual_injection_timing.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "injector_characterization_spw",
+          "title": "SI Injector Characterization: Flow, Differential Pressure, Dead-Time, and Low-Pulsewidth Nonlinearity",
+          "kind": "model",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Defines complete SI injector modeling: static mass flow, Bernoulli differential pressure compensation, voltage/pressure dead-time, nonlinear short-pulsewidth adders, and duty-cycle limits.",
+          "path": "topics/04-fueling-si/injector_characterization_spw.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "steady_state_lambda_targeting",
+          "title": "Steady-State Lambda Targeting, Component Protection, and Per-Cylinder Trim",
+          "kind": "control",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Establishes physics-based steady-state lambda targets across idle, stoichiometric cruise, NA/boosted WOT, EGT component protection, and per-cylinder fueling trim.",
+          "path": "topics/04-fueling-si/steady_state_lambda_targeting.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        },
+        {
+          "id": "wall_wetting_transient_fuel",
+          "title": "Transient Fueling & Wall-Wetting Fuel Film Models (Aquino X-tau / EAE)",
+          "kind": "model",
+          "profiles": [
+            "si",
+            "hev",
+            "alt-fuel",
+            "motorsport"
+          ],
+          "summary_l0": "Models intake-port liquid fuel film deposition (X) and evaporation time constant (tau) plus asynchronous tip-in enrichment so rapid throttle transients avoid lean stumbles and rich overshoots.",
+          "path": "topics/04-fueling-si/wall_wetting_transient_fuel.md",
+          "sections": [
+            "L1: Core Invariants & Equations",
+            "Physical Principle & Equations",
+            "ECU Implementation Patterns",
+            "Calibration Procedure & Dependencies",
+            "Failure Modes & Safety Limits"
+          ]
+        }
+      ]
     },
     {
       "id": "05-ignition-knock",
