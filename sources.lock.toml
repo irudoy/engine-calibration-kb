@@ -265,12 +265,12 @@ urls = ["https://link.springer.com/"]
 
 [lock.kiencke_nielsen_acs]
 fetch_type = "manual-local"
-status = "manual-local"
-fetched_at = "2026-12-03T05:57:19Z"
-raw_files = 0
-text_files = 0
-text_bytes = 0
-sha256 = ""
+status = "local-present"
+fetched_at = "2026-12-03T06:59:57Z"
+raw_files = 1
+text_files = 1
+text_bytes = 1336640
+sha256 = "bb172352f3d98992e86f8d5034eddf2f07351a702dad9f25f3e1d7d77c0e66bc"
 urls = ["https://link.springer.com/"]
 
 [lock.link_pclink_help]
