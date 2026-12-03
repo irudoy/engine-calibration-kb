@@ -18,6 +18,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
+import calc as calc_mod  # noqa: E402
 import kb  # noqa: E402
 import refs as refs_mod  # noqa: E402
 
@@ -164,6 +165,30 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "ecal_calc",
+        "description": (
+            "Run physics-grounded engine calibration calculators (knock_freq, injector, ethanol, "
+            "air_mass, turbo, diesel_eoi, maf_scale, torque_power) or 'list' to inspect schemas."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "calculator": {
+                    "type": "string",
+                    "enum": ["list", *sorted(calc_mod.CALCULATORS.keys())],
+                    "description": "Calculator name or 'list' to inspect available calculators and parameters.",
+                },
+                "params": {
+                    "type": "object",
+                    "description": "Keyword parameters for the chosen calculator (omitted for 'list').",
+                    "default": {},
+                },
+            },
+            "required": ["calculator"],
+            "additionalProperties": False,
+        },
+    },
 ]
 
 MCP_RESOURCES: list[dict[str, Any]] = [
@@ -296,6 +321,24 @@ def dispatch_tool(root: Path, name: str, arguments: dict[str, Any]) -> tuple[str
             limit = int(arguments.get("limit", 10))
             hits = refs_mod.search_raw_texts(root, query, source_id=source_id, limit=limit)
             return json.dumps({"query": query, "hits": hits}, indent=2, ensure_ascii=True), False
+
+        if name == "ecal_calc":
+            calc_name = str(arguments["calculator"])
+            if calc_name == "list":
+                meta = {
+                    k: {
+                        "summary": v["summary"],
+                        "required": v["required"],
+                        "optional": v["optional"],
+                    }
+                    for k, v in sorted(calc_mod.CALCULATORS.items())
+                }
+                return json.dumps(meta, indent=2, ensure_ascii=True), False
+            params = arguments.get("params") or {}
+            if not isinstance(params, dict):
+                return "params must be a JSON object.", True
+            res = calc_mod.run_calculator(calc_name, params)
+            return json.dumps(res, indent=2, ensure_ascii=True), False
 
         return f"Unknown tool: {name}", True
     except Exception as exc:

@@ -33,7 +33,8 @@ engine-calibration-kb/
 |   |-- tree.json        # Hierarchical L0 domain/topic tree
 |   `-- index.sqlite     # Local SQLite FTS5 index (gitignored, rebuilt automatically)
 |-- tools/
-|   |-- kb.py            # Zero-dependency CLI (build, bootstrap, search, show, impact, path, diagnose, check, bench)
+|   |-- kb.py            # Zero-dependency CLI (build, bootstrap, search, show, impact, path, diagnose, calc, check, bench)
+|   |-- calc.py          # Physics-grounded engineering calculators (Draper knock, injector/KRKTE, E85, air mass, turbo, EOI, MAF, BMEP)
 |   |-- mcp_server.py    # Zero-dependency local MCP server over stdio (JSON-RPC 2.0)
 |   `-- refs.py          # Reference fetcher, extractor, OCR fallback, and raw corpus search engine
 `-- tests/
@@ -70,6 +71,13 @@ python3 tools/kb.py path <from_id> <to_id>
 # Reverse-trace root causes for a drivability or datalog symptom
 python3 tools/kb.py diagnose "lean spike"
 
+# Run verified engineering calculators (list all or compute specific metrics)
+python3 tools/kb.py calc list
+python3 tools/kb.py calc knock_freq --bore-mm 85
+python3 tools/kb.py calc ethanol --e-pct 85 --base-pct 0
+python3 tools/kb.py calc injector --rated-cc-min 440 --disp-l 2.0 --cylinders 4
+python3 tools/kb.py calc diesel_eoi --rpm 4000 --duration-us 1200 --soi-btdc 14 --iq-mg 65 --air-mg-stroke 1150
+
 # List domains, coverage, or source provenance
 python3 tools/kb.py list
 python3 tools/kb.py sources
@@ -88,16 +96,16 @@ For portal-gated racing ECU software (`motec_manuals`, `haltech_manuals`, `emtro
 ## Local MCP Server & Agent Integration
 
 `tools/mcp_server.py` exposes the entire knowledge base over standard MCP JSON-RPC 2.0 stdio with zero external dependencies:
-- **Tools:** `ecal_bootstrap`, `ecal_search`, `ecal_show`, `ecal_diagnose`, `ecal_impact`, `ecal_path`, `ecal_list`, `ecal_refs_search`.
+- **Tools:** `ecal_bootstrap`, `ecal_search`, `ecal_show`, `ecal_diagnose`, `ecal_impact`, `ecal_path`, `ecal_list`, `ecal_refs_search`, `ecal_calc`.
 - **Resources:** `ecal://bootstrap/all`, `ecal://graph/report`, `ecal://domains`.
 
-Example MCP client configuration (`mcpServers`):
+Example MCP client configuration (`mcpServers`; point `command` at a Python 3.11+ binary):
 
 ```json
 {
   "mcpServers": {
     "engine-calibration-kb": {
-      "command": "python3",
+      "command": "/opt/homebrew/bin/python3",
       "args": ["/Users/isrudoy/src/docs/engine-calibration-kb/tools/mcp_server.py"]
     }
   }

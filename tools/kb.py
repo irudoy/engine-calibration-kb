@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import calc as calc_mod
 import refs as refs_mod
 
 VALID_KINDS = frozenset(
@@ -1798,6 +1799,43 @@ def cmd_bench(args: argparse.Namespace, root: Path) -> int:
     return 0 if res["passed"] else 1
 
 
+def cmd_calc(args: argparse.Namespace, root: Path) -> int:
+    del root  # Pure physics/engineering calculation; no filesystem state required
+    calc_name = args.calc_command
+    if calc_name == "list":
+        if args.json:
+            meta = {
+                k: {
+                    "summary": v["summary"],
+                    "required": v["required"],
+                    "optional": v["optional"],
+                }
+                for k, v in sorted(calc_mod.CALCULATORS.items())
+            }
+            print(json.dumps(meta, indent=2, ensure_ascii=True))
+        else:
+            for k, v in sorted(calc_mod.CALCULATORS.items()):
+                req = ", ".join(v["required"])
+                opt = ", ".join(v["optional"])
+                print(f"- {k}: {v['summary']}")
+                print(f"    required: {req} | optional: {opt}")
+        return 0
+
+    skip = {"command", "calc_command", "func", "json", "root"}
+    params = {k: v for k, v in vars(args).items() if k not in skip and v is not None}
+    try:
+        res = calc_mod.run_calculator(calc_name, params)
+    except (KeyError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=True))
+    else:
+        print(calc_mod.format_calc_markdown(res))
+    return 0
+
+
 def cmd_check(args: argparse.Namespace, root: Path) -> int:
     errors = check_kb(root, require_fresh_build=not args.skip_build_check)
     if errors:
@@ -1912,6 +1950,97 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--file", type=Path, default=None, help="Optional path to custom benchmark TOML file")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_bench)
+
+    sp_calc = sub.add_parser("calc", help="Run physics-grounded calibration engineering calculators")
+    calc_sub = sp_calc.add_subparsers(dest="calc_command", required=True)
+
+    c_list = calc_sub.add_parser("list", help="List available calculators and their parameters")
+    c_list.add_argument("--json", action="store_true")
+    c_list.set_defaults(func=cmd_calc)
+
+    c_kf = calc_sub.add_parser("knock_freq", help="Draper cylinder acoustic knock frequency modes")
+    c_kf.add_argument("--bore-mm", type=float, required=True, help="Cylinder bore diameter in mm")
+    c_kf.add_argument("--c-sound-m-s", type=float, default=978.0, help="Burned-gas speed of sound in m/s (950-1050)")
+    c_kf.add_argument("--json", action="store_true")
+    c_kf.set_defaults(func=cmd_calc)
+
+    c_inj = calc_sub.add_parser("injector", help="Injector dP Bernoulli scaling, PW, IDC%%, and Bosch KRKTE")
+    c_inj.add_argument("--rated-cc-min", type=float, required=True, help="Rated volumetric flow in cc/min")
+    c_inj.add_argument("--dp-rated-bar", type=float, default=3.0, help="Rated differential pressure in bar")
+    c_inj.add_argument("--dp-actual-bar", type=float, default=None, help="Actual differential pressure in bar")
+    c_inj.add_argument("--rho-fuel-g-cc", type=float, default=0.745, help="Fuel density in g/cc (E0 ~0.745, E85 ~0.782)")
+    c_inj.add_argument("--rpm", type=float, default=None, help="Engine speed in RPM (for cycle time / IDC)")
+    c_inj.add_argument("--fuel-mg-stroke", type=float, default=None, help="Required fuel mass per cylinder cycle in mg")
+    c_inj.add_argument("--dead-time-ms", type=float, default=1.0, help="Injector dead-time (latency) in ms")
+    c_inj.add_argument("--spw-adder-ms", type=float, default=0.0, help="Short-pulsewidth adder in ms")
+    c_inj.add_argument("--disp-l", type=float, default=None, help="Total engine displacement in liters (for KRKTE)")
+    c_inj.add_argument("--cylinders", type=int, default=None, help="Cylinder count (for KRKTE)")
+    c_inj.add_argument("--afr-stoich", type=float, default=14.7, help="Stoichiometric AFR (for KRKTE)")
+    c_inj.add_argument("--json", action="store_true")
+    c_inj.set_defaults(func=cmd_calc)
+
+    c_eth = calc_sub.add_parser("ethanol", help="Flex-fuel E0-E100 blend stoichiometry, density, and flow ratios")
+    c_eth.add_argument("--e-pct", type=float, required=True, help="Target ethanol volume percentage (0-100)")
+    c_eth.add_argument("--base-pct", type=float, default=0.0, help="Baseline reference ethanol %% (0 for E0, 10 for E10)")
+    c_eth.add_argument("--lambda-target", type=float, default=1.0, help="Target lambda")
+    c_eth.add_argument("--json", action="store_true")
+    c_eth.set_defaults(func=cmd_calc)
+
+    c_air = calc_sub.add_parser("air_mass", help="Cylinder air mass (mg/stroke), load (g/rev, rl%%), and fuel mass")
+    c_air.add_argument("--cylinders", type=int, required=True, help="Number of cylinders (4-stroke)")
+    c_air.add_argument("--disp-l", type=float, default=None, help="Total displacement in liters")
+    c_air.add_argument("--map-kpa", type=float, default=None, help="Manifold absolute pressure in kPa (SD mode)")
+    c_air.add_argument("--ve", type=float, default=0.9, help="Volumetric efficiency fraction (e.g., 0.95)")
+    c_air.add_argument("--iat-c", type=float, default=30.0, help="Intake air temperature in C")
+    c_air.add_argument("--ect-c", type=float, default=None, help="Coolant temperature in C (optional charge-temp blend)")
+    c_air.add_argument("--c-blend", type=float, default=0.0, help="ECT charge-temp blend factor (0..1)")
+    c_air.add_argument("--maf-g-s", type=float, default=None, help="Measured MAF in g/s (MAF mode)")
+    c_air.add_argument("--rpm", type=float, default=None, help="Engine speed in RPM")
+    c_air.add_argument("--afr-stoich", type=float, default=14.7, help="Stoichiometric AFR")
+    c_air.add_argument("--lambda-target", type=float, default=1.0, help="Target lambda")
+    c_air.add_argument("--json", action="store_true")
+    c_air.set_defaults(func=cmd_calc)
+
+    c_turbo = calc_sub.add_parser("turbo", help="Compressor PR, outlet temp, intercooler outlet, and corrected flow")
+    c_turbo.add_argument("--map-kpa", type=float, required=True, help="Target intake manifold absolute pressure in kPa")
+    c_turbo.add_argument("--baro-kpa", type=float, default=101.325, help="Ambient barometric pressure in kPa")
+    c_turbo.add_argument("--dp-filter-kpa", type=float, default=2.0, help="Air filter/inlet depression in kPa")
+    c_turbo.add_argument("--dp-ic-kpa", type=float, default=5.0, help="Intercooler + piping pressure drop in kPa")
+    c_turbo.add_argument("--dp-throttle-kpa", type=float, default=0.0, help="Throttle pressure drop in kPa")
+    c_turbo.add_argument("--t-in-c", type=float, default=25.0, help="Compressor inlet temperature in C")
+    c_turbo.add_argument("--eta-comp", type=float, default=0.72, help="Compressor isentropic efficiency (0..1)")
+    c_turbo.add_argument("--eps-ic", type=float, default=0.75, help="Intercooler thermal effectiveness (0..1)")
+    c_turbo.add_argument("--t-amb-c", type=float, default=None, help="Ambient temperature across intercooler in C")
+    c_turbo.add_argument("--maf-g-s", type=float, default=None, help="Actual mass airflow in g/s (optional)")
+    c_turbo.add_argument("--json", action="store_true")
+    c_turbo.set_defaults(func=cmd_calc)
+
+    c_eoi = calc_sub.add_parser("diesel_eoi", help="Diesel injection duration [deg], EOI [deg ATDC], and smoke AFR")
+    c_eoi.add_argument("--rpm", type=float, required=True, help="Engine speed in RPM")
+    c_eoi.add_argument("--duration-us", type=float, required=True, help="Energizing duration in microseconds")
+    c_eoi.add_argument("--soi-btdc", type=float, required=True, help="Start of injection in deg BTDC (positive = BTDC)")
+    c_eoi.add_argument("--iq-mg", type=float, default=None, help="Injected fuel quantity in mg/stroke")
+    c_eoi.add_argument("--cylinders", type=int, default=4, help="Number of cylinders")
+    c_eoi.add_argument("--bsfc-g-kwh", type=float, default=215.0, help="Assumed diesel BSFC in g/(kW*h)")
+    c_eoi.add_argument("--air-mg-stroke", type=float, default=None, help="Cylinder air mass in mg/stroke for smoke AFR")
+    c_eoi.add_argument("--json", action="store_true")
+    c_eoi.set_defaults(func=cmd_calc)
+
+    c_maf = calc_sub.add_parser("maf_scale", help="MAF housing diameter area-ratio scaling estimate")
+    c_maf.add_argument("--d-old-mm", type=float, required=True, help="Original MAF housing inner diameter in mm")
+    c_maf.add_argument("--d-new-mm", type=float, required=True, help="New MAF housing inner diameter in mm")
+    c_maf.add_argument("--maf-old-g-s", type=float, default=None, help="Optional flow point at original diameter in g/s")
+    c_maf.add_argument("--json", action="store_true")
+    c_maf.set_defaults(func=cmd_calc)
+
+    c_tp = calc_sub.add_parser("torque_power", help="Torque, power (kW/hp/PS), 4-stroke BMEP, and BSFC conversion")
+    c_tp.add_argument("--rpm", type=float, required=True, help="Engine speed in RPM")
+    c_tp.add_argument("--torque-nm", type=float, default=None, help="Brake torque in Nm")
+    c_tp.add_argument("--power-kw", type=float, default=None, help="Brake power in kW")
+    c_tp.add_argument("--disp-l", type=float, default=None, help="Total displacement in liters (for BMEP)")
+    c_tp.add_argument("--fuel-g-s", type=float, default=None, help="Total fuel flow in g/s (for BSFC)")
+    c_tp.add_argument("--json", action="store_true")
+    c_tp.set_defaults(func=cmd_calc)
 
     return p
 

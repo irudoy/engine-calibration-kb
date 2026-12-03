@@ -11,6 +11,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
+import calc  # noqa: E402
 import kb  # noqa: E402
 import mcp_server  # noqa: E402
 import refs  # noqa: E402
@@ -369,6 +370,24 @@ class McpServerTests(unittest.TestCase):
         self.assertIn("ecal_search", tool_names)
         self.assertIn("ecal_diagnose", tool_names)
         self.assertIn("ecal_refs_search", tool_names)
+        self.assertIn("ecal_calc", tool_names)
+
+        # Call ecal_calc via JSON-RPC
+        calc_resp = mcp_server.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 25,
+                "method": "tools/call",
+                "params": {
+                    "name": "ecal_calc",
+                    "arguments": {"calculator": "knock_freq", "params": {"bore_mm": 85.0}},
+                },
+            },
+            REPO_ROOT,
+        )
+        assert calc_resp is not None
+        self.assertFalse(calc_resp["result"]["isError"])
+        self.assertIn("mode_1_circumferential_khz", calc_resp["result"]["content"][0]["text"])
 
         # Call search and diagnose via JSON-RPC
         search_resp = mcp_server.handle_request(
@@ -425,6 +444,89 @@ class McpServerTests(unittest.TestCase):
         reply = json.loads(proc.stdout.strip())
         self.assertEqual(reply["id"], 10)
         self.assertEqual(reply["result"], {})
+
+
+class CalculatorTests(unittest.TestCase):
+    def test_knock_freq_and_ethanol_and_injector(self) -> None:
+        kf = calc.run_calculator("knock_freq", {"bore_mm": 85.0})
+        self.assertAlmostEqual(kf["results"]["mode_1_circumferential_khz"], 6.74, places=1)
+        self.assertGreater(kf["results"]["mode_2_khz"], 11.0)
+
+        eth = calc.run_calculator("ethanol", {"e_pct": 85.0, "base_pct": 0.0})
+        self.assertAlmostEqual(eth["results"]["afr_stoich"], 9.81, places=1)
+        self.assertAlmostEqual(eth["results"]["mass_flow_delta_pct_vs_base"], 49.8, delta=0.5)
+        self.assertAlmostEqual(eth["results"]["vol_flow_delta_pct_vs_base"], 42.6, delta=0.5)
+
+        inj = calc.run_calculator(
+            "injector",
+            {
+                "rated_cc_min": 440.0,
+                "dp_rated_bar": 3.0,
+                "dp_actual_bar": 3.0,
+                "disp_l": 2.0,
+                "cylinders": 4,
+                "rpm": 6500.0,
+                "fuel_mg_stroke": 90.0,
+                "dead_time_ms": 1.0,
+            },
+        )
+        self.assertAlmostEqual(inj["results"]["bosch_krkte_ms_per_pct"], 0.0805, places=3)
+        self.assertGreater(inj["results"]["idc_pct"], 90.0)
+        self.assertTrue(any("90%" in w for w in inj["warnings"]))
+
+    def test_air_mass_turbo_diesel_maf_and_torque(self) -> None:
+        sd = calc.run_calculator(
+            "air_mass",
+            {"cylinders": 6, "disp_l": 2.5, "map_kpa": 100.0, "ve": 0.95, "iat_c": 25.0, "rpm": 6000.0},
+        )
+        maf = calc.run_calculator(
+            "air_mass",
+            {"cylinders": 6, "disp_l": 2.5, "maf_g_s": sd["results"]["maf_g_s"], "rpm": 6000.0},
+        )
+        self.assertAlmostEqual(
+            sd["results"]["air_mass_mg_stroke"], maf["results"]["air_mass_mg_stroke"], delta=0.5
+        )
+
+        tb = calc.run_calculator("turbo", {"map_kpa": 220.0, "maf_g_s": 250.0})
+        self.assertGreater(tb["results"]["pressure_ratio"], 2.2)
+        self.assertLess(tb["results"]["t_ic_out_c"], tb["results"]["t_comp_out_c"])
+        self.assertGreater(tb["results"]["compressor_power_kw"], 10.0)
+
+        eoi = calc.run_calculator(
+            "diesel_eoi",
+            {"rpm": 4000.0, "duration_us": 1500.0, "soi_btdc": 8.0, "iq_mg": 70.0, "air_mg_stroke": 1050.0},
+        )
+        self.assertAlmostEqual(eoi["results"]["duration_deg"], 36.0, places=2)
+        self.assertAlmostEqual(eoi["results"]["eoi_atdc_deg"], 28.0, places=2)
+        self.assertEqual(eoi["results"]["eoi_status"], "high_egt_soot_risk")
+        self.assertTrue(any("smoke" in w.lower() for w in eoi["warnings"]))
+
+        ms = calc.run_calculator("maf_scale", {"d_old_mm": 70.0, "d_new_mm": 80.0, "maf_old_g_s": 100.0})
+        self.assertAlmostEqual(ms["results"]["area_multiplier"], (80.0 / 70.0) ** 2, places=3)
+
+        tp = calc.run_calculator("torque_power", {"rpm": 4000.0, "torque_nm": 300.0, "disp_l": 2.0})
+        self.assertAlmostEqual(tp["results"]["bmep_bar"], 18.85, places=1)
+        self.assertAlmostEqual(tp["results"]["power_kw"], 125.66, places=1)
+
+    def test_calc_validation_and_cli_json(self) -> None:
+        import json
+        import subprocess
+
+        with self.assertRaises(ValueError):
+            calc.run_calculator("knock_freq", {"bore_mm": -10.0})
+        with self.assertRaises(KeyError):
+            calc.run_calculator("nonexistent", {})
+
+        proc = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "tools" / "kb.py"), "calc", "ethanol", "--e-pct", "85", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["calculator"], "ethanol")
+        self.assertAlmostEqual(data["results"]["afr_stoich"], 9.81, places=1)
 
 
 if __name__ == "__main__":
