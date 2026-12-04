@@ -122,3 +122,8 @@ When using the CLI directly instead of MCP, instruct the agent at the start of a
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+## License
+
+MIT -- see [LICENSE](LICENSE).
+Note: third-party reference materials cached locally under `raw/` (gitignored) remain subject to their respective publishers' licenses.
