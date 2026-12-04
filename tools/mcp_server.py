@@ -28,16 +28,16 @@ PROTOCOL_VERSION = "2024-11-05"
 
 SERVER_INSTRUCTIONS = (
     "Use progressive disclosure (L0 -> L1 -> L2) instead of reading raw topic files:\n"
-    "1. Start calibration, diagnostics, or ECU reverse-engineering tasks with ecal_bootstrap(profile) "
+    "1. Start calibration, diagnostics, or ECU reverse-engineering tasks with engine_kb_bootstrap(profile) "
     "(profiles: si, diesel, hev, alt-fuel, motorsport, or all).\n"
-    "2. For drivability or datalog symptoms, call ecal_diagnose(symptom) first to get ranked root "
-    "causes and prerequisite checks; for concepts or OEM symbols, call ecal_search(query).\n"
-    "3. Inspect topic cards with ecal_show(topic_id, level='l1') for equations, invariants, edges, "
+    "2. For drivability or datalog symptoms, call engine_kb_diagnose_symptom(symptom) first to get ranked root "
+    "causes and prerequisite checks; for concepts or OEM symbols, call engine_kb_search_topics(query).\n"
+    "3. Inspect topic cards with engine_kb_get_topic(topic_id, level='l1') for equations, invariants, edges, "
     "and citations; escalate to level='l2' only when deep implementation detail is required.\n"
-    "4. Before recommending calibration changes, call ecal_impact(topic_id) or ecal_path(from_id, to_id) "
-    "to verify downstream coupling and safety constraints.\n"
-    "5. Use ecal_calc(calculator, params) for verified engineering math (knock_freq, injector, ethanol, "
-    "air_mass, turbo, diesel_eoi, maf_scale, torque_power) and ecal_refs_search(query) to verify "
+    "4. Before recommending calibration changes, call engine_kb_trace_impact(topic_id) or "
+    "engine_kb_find_causal_path(from_id, to_id) to verify downstream coupling and safety constraints.\n"
+    "5. Use engine_kb_calculate(calculator, params) for verified engineering math (knock_freq, injector, ethanol, "
+    "air_mass, turbo, diesel_eoi, maf_scale, torque_power) and engine_kb_search_manuals(query) to verify "
     "pinpoint textbook or OEM manual passages."
 )
 
@@ -45,7 +45,7 @@ PROFILE_ENUM = ["all", *kb.VALID_PROFILES]
 
 MCP_TOOLS: list[dict[str, Any]] = [
     {
-        "name": "ecal_bootstrap",
+        "name": "engine_kb_bootstrap",
         "description": (
             "Return compact O(1) Layer 0 startup context (core calibration invariants, ECU taxonomy, "
             "quick formulas, profile overlay, and domain routing map). Call first at the start of an "
@@ -65,7 +65,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "ecal_search",
+        "name": "engine_kb_search_topics",
         "description": (
             "Hybrid FTS5 BM25 + graph Personalized PageRank (1-2 hop) search over engine calibration "
             "topics, returning ranked direct matches and graph-expanded neighbors."
@@ -83,7 +83,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "ecal_show",
+        "name": "engine_kb_get_topic",
         "description": (
             "Read a specific calibration topic card at L0 (1-line summary), L1 (core invariants, "
             "equations, graph relations, citations), or L2 (complete technical reference)."
@@ -103,7 +103,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "ecal_diagnose",
+        "name": "engine_kb_diagnose_symptom",
         "description": (
             "Reverse-trace a drivability, mechanical, or datalog symptom to ranked physical root "
             "causes and mandatory calibration prerequisites to verify first."
@@ -121,7 +121,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "ecal_impact",
+        "name": "engine_kb_trace_impact",
         "description": (
             "Trace downstream physical, control, and symptom blast radius when modifying a topic "
             "or calibration subsystem."
@@ -137,7 +137,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "ecal_path",
+        "name": "engine_kb_find_causal_path",
         "description": "Find the shortest causal or dependency chain between two calibration topics.",
         "inputSchema": {
             "type": "object",
@@ -150,7 +150,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "ecal_list",
+        "name": "engine_kb_list_domains",
         "description": "List calibration domains and topic ids filtered by powertrain profile.",
         "inputSchema": {
             "type": "object",
@@ -161,7 +161,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "ecal_refs_search",
+        "name": "engine_kb_search_manuals",
         "description": (
             "Full-text search across locally extracted primary engineering textbooks and OEM/ECU "
             "manuals under raw/_text/ (Heywood, Bosch, Guzzella, Isermann, Kiencke, MED9.1, etc.)."
@@ -181,7 +181,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "ecal_calc",
+        "name": "engine_kb_calculate",
         "description": (
             "Run physics-grounded engine calibration calculators (knock_freq, injector, ethanol, "
             "air_mass, turbo, diesel_eoi, maf_scale, torque_power) or 'list' to inspect schemas."
@@ -208,19 +208,19 @@ MCP_TOOLS: list[dict[str, Any]] = [
 
 MCP_RESOURCES: list[dict[str, Any]] = [
     {
-        "uri": "ecal://bootstrap/all",
+        "uri": "engine-kb://bootstrap/all",
         "name": "Full Calibration KB Bootstrap",
         "description": "Core invariants, ECU taxonomy, quick formulas, all profile overlays, and routing map.",
         "mimeType": "text/markdown",
     },
     {
-        "uri": "ecal://graph/report",
+        "uri": "engine-kb://graph/report",
         "name": "Compiled Knowledge Graph Report",
         "description": "Domain coverage, God nodes, cross-domain bridges, communities, and topological order.",
         "mimeType": "text/markdown",
     },
     {
-        "uri": "ecal://domains",
+        "uri": "engine-kb://domains",
         "name": "Calibration Domains Registry",
         "description": "Canonical JSON listing of all 15 domains and their topic summaries.",
         "mimeType": "application/json",
@@ -288,11 +288,11 @@ def _render_list(root: Path, profile: str) -> str:
 
 def dispatch_tool(root: Path, name: str, arguments: dict[str, Any]) -> tuple[str, bool]:
     try:
-        if name == "ecal_bootstrap":
+        if name == "engine_kb_bootstrap":
             profile = str(arguments.get("profile", "all"))
             return kb.assemble_bootstrap(root, profile), False
 
-        if name == "ecal_search":
+        if name == "engine_kb_search_topics":
             query = str(arguments["query"])
             profile = str(arguments.get("profile", "all"))
             limit = int(arguments.get("limit", 6))
@@ -300,35 +300,35 @@ def dispatch_tool(root: Path, name: str, arguments: dict[str, Any]) -> tuple[str
             res = kb.search_kb(root, query, profile=profile, limit=limit, expand_hops=expand)
             return json.dumps(res, indent=2, ensure_ascii=True), False
 
-        if name == "ecal_show":
+        if name == "engine_kb_get_topic":
             topic_id = str(arguments["topic_id"])
             level = str(arguments.get("level", "l1"))
             if level not in ("l0", "l1", "l2"):
                 return f"Invalid level '{level}'. Expected l0, l1, or l2.", True
             return _render_show(root, topic_id, level), False
 
-        if name == "ecal_diagnose":
+        if name == "engine_kb_diagnose_symptom":
             symptom = str(arguments["symptom"])
             res = kb.diagnose_symptom(root, symptom)
             return json.dumps(res, indent=2, ensure_ascii=True), False
 
-        if name == "ecal_impact":
+        if name == "engine_kb_trace_impact":
             topic_id = str(arguments["topic_id"])
             depth = int(arguments.get("depth", 3))
             res = kb.trace_impact(root, topic_id, max_depth=depth)
             return json.dumps(res, indent=2, ensure_ascii=True), False
 
-        if name == "ecal_path":
+        if name == "engine_kb_find_causal_path":
             from_id = str(arguments["from_id"])
             to_id = str(arguments["to_id"])
             res = kb.find_path(root, from_id, to_id)
             return json.dumps(res, indent=2, ensure_ascii=True), False
 
-        if name == "ecal_list":
+        if name == "engine_kb_list_domains":
             profile = str(arguments.get("profile", "all"))
             return _render_list(root, profile), False
 
-        if name == "ecal_refs_search":
+        if name == "engine_kb_search_manuals":
             query = str(arguments["query"])
             source_id = arguments.get("source_id")
             if source_id is not None:
@@ -337,7 +337,7 @@ def dispatch_tool(root: Path, name: str, arguments: dict[str, Any]) -> tuple[str
             hits = refs_mod.search_raw_texts(root, query, source_id=source_id, limit=limit)
             return json.dumps({"query": query, "hits": hits}, indent=2, ensure_ascii=True), False
 
-        if name == "ecal_calc":
+        if name == "engine_kb_calculate":
             calc_name = str(arguments["calculator"])
             if calc_name == "list":
                 meta = {
@@ -361,13 +361,13 @@ def dispatch_tool(root: Path, name: str, arguments: dict[str, Any]) -> tuple[str
 
 
 def read_resource(root: Path, uri: str) -> dict[str, Any]:
-    if uri == "ecal://bootstrap/all":
+    if uri == "engine-kb://bootstrap/all":
         return {
             "uri": uri,
             "mimeType": "text/markdown",
             "text": kb.assemble_bootstrap(root, "all"),
         }
-    if uri == "ecal://graph/report":
+    if uri == "engine-kb://graph/report":
         report_path = root / "build" / "GRAPH_REPORT.md"
         if not report_path.exists():
             kb.write_compiled_artifacts(root)
@@ -376,7 +376,7 @@ def read_resource(root: Path, uri: str) -> dict[str, Any]:
             "mimeType": "text/markdown",
             "text": report_path.read_text(encoding="utf-8"),
         }
-    if uri == "ecal://domains":
+    if uri == "engine-kb://domains":
         tree_path = root / "build" / "tree.json"
         if not tree_path.exists():
             kb.write_compiled_artifacts(root)
