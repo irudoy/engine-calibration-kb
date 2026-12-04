@@ -105,15 +105,15 @@ Example MCP client configuration (`mcpServers`; point `command` at a Python 3.11
 {
   "mcpServers": {
     "engine-calibration-kb": {
-      "command": "/opt/homebrew/bin/python3",
-      "args": ["/Users/isrudoy/src/docs/engine-calibration-kb/tools/mcp_server.py"]
+      "command": "python3",
+      "args": ["/path/to/engine-calibration-kb/tools/mcp_server.py"]
     }
   }
 }
 ```
 
 When using the CLI directly instead of MCP, instruct the agent at the start of a calibration task to:
-1. Run `python3 /Users/isrudoy/src/docs/engine-calibration-kb/tools/kb.py bootstrap --profile <profile>` to load core invariants, taxonomy, formulas, and the graph map.
+1. Run `python3 /path/to/engine-calibration-kb/tools/kb.py bootstrap --profile <profile>` to load core invariants, taxonomy, formulas, and the graph map.
 2. Use `search`, `diagnose`, `show --level l1`, `impact`, and `path` to pull only the exact nodes needed instead of loading the entire repository.
 3. Escalate to `show --level l2` or `refs search` only for the specific topics and primary references relevant to the active decision.
 
