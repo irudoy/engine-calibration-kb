@@ -357,8 +357,8 @@ class McpServerTests(unittest.TestCase):
         )
         assert init_resp is not None
         self.assertEqual(init_resp["result"]["serverInfo"]["name"], "engine-calibration-kb")
-        self.assertIn("engine_kb_bootstrap", init_resp["result"]["instructions"])
-        self.assertIn("engine_kb_calculate", init_resp["result"]["instructions"])
+        self.assertIn("engine_calibration_kb_bootstrap", init_resp["result"]["instructions"])
+        self.assertIn("engine_calibration_kb_calculate", init_resp["result"]["instructions"])
 
         # Notification returns None
         self.assertIsNone(
@@ -368,20 +368,20 @@ class McpServerTests(unittest.TestCase):
         tools_resp = mcp_server.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, REPO_ROOT)
         assert tools_resp is not None
         tool_names = {t["name"] for t in tools_resp["result"]["tools"]}
-        self.assertIn("engine_kb_bootstrap", tool_names)
-        self.assertIn("engine_kb_search_topics", tool_names)
-        self.assertIn("engine_kb_diagnose_symptom", tool_names)
-        self.assertIn("engine_kb_search_manuals", tool_names)
-        self.assertIn("engine_kb_calculate", tool_names)
+        self.assertIn("engine_calibration_kb_bootstrap", tool_names)
+        self.assertIn("engine_calibration_kb_search_topics", tool_names)
+        self.assertIn("engine_calibration_kb_diagnose_symptom", tool_names)
+        self.assertIn("engine_calibration_kb_search_manuals", tool_names)
+        self.assertIn("engine_calibration_kb_calculate", tool_names)
 
-        # Call engine_kb_calculate via JSON-RPC
+        # Call engine_calibration_kb_calculate via JSON-RPC
         calc_resp = mcp_server.handle_request(
             {
                 "jsonrpc": "2.0",
                 "id": 25,
                 "method": "tools/call",
                 "params": {
-                    "name": "engine_kb_calculate",
+                    "name": "engine_calibration_kb_calculate",
                     "arguments": {"calculator": "knock_freq", "params": {"bore_mm": 85.0}},
                 },
             },
@@ -397,7 +397,7 @@ class McpServerTests(unittest.TestCase):
                 "jsonrpc": "2.0",
                 "id": 3,
                 "method": "tools/call",
-                "params": {"name": "engine_kb_search_topics", "arguments": {"query": "Bosch MG1 Aurix GPF", "limit": 3}},
+                "params": {"name": "engine_calibration_kb_search_topics", "arguments": {"query": "Bosch MG1 Aurix GPF", "limit": 3}},
             },
             REPO_ROOT,
         )
@@ -410,7 +410,7 @@ class McpServerTests(unittest.TestCase):
                 "jsonrpc": "2.0",
                 "id": 4,
                 "method": "tools/call",
-                "params": {"name": "engine_kb_diagnose_symptom", "arguments": {"symptom": "GDI HPFP rail pressure drop P0087"}},
+                "params": {"name": "engine_calibration_kb_diagnose_symptom", "arguments": {"symptom": "GDI HPFP rail pressure drop P0087"}},
             },
             REPO_ROOT,
         )
@@ -423,7 +423,7 @@ class McpServerTests(unittest.TestCase):
                 "jsonrpc": "2.0",
                 "id": 5,
                 "method": "resources/read",
-                "params": {"uri": "engine-kb://graph/report"},
+                "params": {"uri": "engine-calibration-kb://graph/report"},
             },
             REPO_ROOT,
         )

@@ -96,8 +96,8 @@ For portal-gated racing ECU software (`motec_manuals`, `haltech_manuals`, `emtro
 ## Local MCP Server & Agent Integration
 
 `tools/mcp_server.py` exposes the entire knowledge base over standard MCP JSON-RPC 2.0 stdio with zero external dependencies:
-- **Tools:** `engine_kb_bootstrap`, `engine_kb_search_topics`, `engine_kb_get_topic`, `engine_kb_diagnose_symptom`, `engine_kb_trace_impact`, `engine_kb_find_causal_path`, `engine_kb_list_domains`, `engine_kb_search_manuals`, `engine_kb_calculate`.
-- **Resources:** `engine-kb://bootstrap/all`, `engine-kb://graph/report`, `engine-kb://domains`.
+- **Tools:** `engine_calibration_kb_bootstrap`, `engine_calibration_kb_search_topics`, `engine_calibration_kb_get_topic`, `engine_calibration_kb_diagnose_symptom`, `engine_calibration_kb_trace_impact`, `engine_calibration_kb_find_causal_path`, `engine_calibration_kb_list_domains`, `engine_calibration_kb_search_manuals`, `engine_calibration_kb_calculate`.
+- **Resources:** `engine-calibration-kb://bootstrap/all`, `engine-calibration-kb://graph/report`, `engine-calibration-kb://domains`.
 
 Example MCP client configuration (`mcpServers`; point `command` at a Python 3.11+ binary):
 
