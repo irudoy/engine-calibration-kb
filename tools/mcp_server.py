@@ -26,6 +26,21 @@ SERVER_NAME = "engine-calibration-kb"
 SERVER_VERSION = "1.0.0"
 PROTOCOL_VERSION = "2024-11-05"
 
+SERVER_INSTRUCTIONS = (
+    "Use progressive disclosure (L0 -> L1 -> L2) instead of reading raw topic files:\n"
+    "1. Start calibration, diagnostics, or ECU reverse-engineering tasks with ecal_bootstrap(profile) "
+    "(profiles: si, diesel, hev, alt-fuel, motorsport, or all).\n"
+    "2. For drivability or datalog symptoms, call ecal_diagnose(symptom) first to get ranked root "
+    "causes and prerequisite checks; for concepts or OEM symbols, call ecal_search(query).\n"
+    "3. Inspect topic cards with ecal_show(topic_id, level='l1') for equations, invariants, edges, "
+    "and citations; escalate to level='l2' only when deep implementation detail is required.\n"
+    "4. Before recommending calibration changes, call ecal_impact(topic_id) or ecal_path(from_id, to_id) "
+    "to verify downstream coupling and safety constraints.\n"
+    "5. Use ecal_calc(calculator, params) for verified engineering math (knock_freq, injector, ethanol, "
+    "air_mass, turbo, diesel_eoi, maf_scale, torque_power) and ecal_refs_search(query) to verify "
+    "pinpoint textbook or OEM manual passages."
+)
+
 PROFILE_ENUM = ["all", *kb.VALID_PROFILES]
 
 MCP_TOOLS: list[dict[str, Any]] = [
@@ -408,6 +423,7 @@ def handle_request(msg: dict[str, Any], root: Path) -> dict[str, Any] | None:
                     "name": SERVER_NAME,
                     "version": SERVER_VERSION,
                 },
+                "instructions": SERVER_INSTRUCTIONS,
             },
         }
 

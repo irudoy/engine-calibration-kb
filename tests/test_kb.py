@@ -357,6 +357,8 @@ class McpServerTests(unittest.TestCase):
         )
         assert init_resp is not None
         self.assertEqual(init_resp["result"]["serverInfo"]["name"], "engine-calibration-kb")
+        self.assertIn("ecal_bootstrap", init_resp["result"]["instructions"])
+        self.assertIn("ecal_calc", init_resp["result"]["instructions"])
 
         # Notification returns None
         self.assertIsNone(
