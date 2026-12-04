@@ -509,6 +509,25 @@ class CalculatorTests(unittest.TestCase):
         tp = calc.run_calculator("torque_power", {"rpm": 4000.0, "torque_nm": 300.0, "disp_l": 2.0})
         self.assertAlmostEqual(tp["results"]["bmep_bar"], 18.85, places=1)
         self.assertAlmostEqual(tp["results"]["power_kw"], 125.66, places=1)
+        self.assertEqual(tp["results"]["bmep_regime"], "forced_induction")
+
+    def test_all_calculator_topic_refs_exist(self) -> None:
+        valid_ids = {t.id for t in kb.load_topics(REPO_ROOT)}
+        samples = {
+            "knock_freq": {"bore_mm": 85.0},
+            "injector": {"rated_cc_min": 440.0},
+            "ethanol": {"e_pct": 85.0},
+            "air_mass": {"cylinders": 4, "disp_l": 2.0, "map_kpa": 100.0},
+            "turbo": {"map_kpa": 200.0},
+            "diesel_eoi": {"rpm": 3000.0, "duration_us": 1000.0, "soi_btdc": 10.0},
+            "maf_scale": {"d_old_mm": 70.0, "d_new_mm": 80.0},
+            "torque_power": {"rpm": 6000.0, "torque_nm": 250.0, "disp_l": 2.5},
+        }
+        self.assertEqual(set(samples.keys()), set(calc.CALCULATORS.keys()))
+        for name, params in samples.items():
+            res = calc.run_calculator(name, params)
+            for ref in res.get("topic_refs", []):
+                self.assertIn(ref, valid_ids, f"Calculator '{name}' references unknown topic '{ref}'")
 
     def test_calc_validation_and_cli_json(self) -> None:
         import json

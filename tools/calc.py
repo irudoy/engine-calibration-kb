@@ -584,6 +584,15 @@ def calc_torque_power(
         results["bmep_bar"] = round(bmep_bar, 2)
         results["specific_power_kw_per_l"] = round(p_kw / v_disp, 2)
         results["specific_torque_nm_per_l"] = round(t_nm / v_disp, 2)
+        if bmep_bar < 9.0:
+            regime = "part_load_or_low_bmep"
+        elif bmep_bar <= 13.3:
+            regime = "street_naturally_aspirated"
+        elif bmep_bar <= 15.5:
+            regime = "race_na_or_mild_boost"
+        else:
+            regime = "forced_induction"
+        results["bmep_regime"] = regime
 
     if fuel_g_s is not None:
         f_g_s = _pos(fuel_g_s, "fuel_g_s")
@@ -592,7 +601,7 @@ def calc_torque_power(
 
     return {
         "calculator": "torque_power",
-        "topic_refs": ["four_stroke_thermodynamics", "oem_torque_structure_coordination"],
+        "topic_refs": ["otto_atkinson_miller_cycles", "oem_torque_structure_coordination"],
         "inputs": {
             "rpm": rpm_v,
             "torque_nm": torque_nm,

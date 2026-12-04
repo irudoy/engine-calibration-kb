@@ -42,7 +42,7 @@ fact = "Open-source MerpMod and EcuTek RaceROM extend stock Denso/Hitachi SH7058
 +++
 
 ## L1: Core Invariants & Equations
-- **1. Hitachi / Nissan Platform (`SH7055` / `SH7058` / `SH7059` / `RH850`, VQ35DE/HR, VQ37VHR, VR30DDTT, VR38DETT):**
+- **1. Hitachi / Nissan Platform (`SH7055` / `SH7058` / `SH7059` / `RH850`, VQ25HR, VQ35DE/HR, VQ37VHR, VR30DDTT, VR38DETT):**
   - **Primary Load Currency -- Base Fuel Schedule (`BFS` / `TP` [ms]):**
     `BFS [ms] ~= (MAF [g/s] * K_multiplier) / RPM`
     Notice the architectural elegance (and critical trap!): **`BFS`/`TP` is simultaneously the base stoichiometric fuel pulsewidth AND the Load axis of Fuel Target, Fuel Compensation, Ignition Timing, and VTC tables!**
@@ -52,8 +52,8 @@ fact = "Open-source MerpMod and EcuTek RaceROM extend stock Denso/Hitachi SH7058
   - **Key Hitachi Subsystems:**
     - **Fueling:** `Target AFR` + `Fuel Compensation (RPM x BFS)` (fine VE/trim matrix, keep near `100%` when MAF is right!) + dual-bank closed-loop wideband O2 (`A/F Sensor 1 B1/B2`).
     - **Ignition:** `Main Timing` vs `High-Detonation Timing` (blended via knock learning) + per-cylinder knock retard.
-    - **Valvetrain & Idle:** `VTC` (intake hydraulic VTC + exhaust electromagnetic `eVTC` on VQ35HR; intake VTC + continuous `VVEL` intake lift with fixed exhaust cam on VQ37VHR; intake electric `eVTC` on VR30) + mandatory **Idle Air Volume Learning (`IAVL`)** after throttle/battery service!
-    - **Dual MAF / Dual Throttle (VQ35HR / VQ37VHR / VR38):** Averages/sums Bank 1 and Bank 2 MAFs and coordinates synchronized dual DBW throttle bodies (check bank-to-bank MAF & STFT symmetry!).
+    - **Valvetrain & Idle:** `VTC` (intake hydraulic VTC + exhaust electromagnetic `eVTC` on VQ25HR/VQ35HR; intake VTC + continuous `VVEL` intake lift with fixed exhaust cam on VQ37VHR; intake electric `eVTC` on VR30) + mandatory **Idle Air Volume Learning (`IAVL`)** after throttle/battery service!
+    - **Dual MAF / Dual Throttle (VQ25HR / VQ35HR / VQ37VHR / VR38):** Averages/sums Bank 1 and Bank 2 MAFs and coordinates synchronized dual DBW throttle bodies (check bank-to-bank MAF & STFT symmetry!).
 - **2. Denso / Subaru Platform (`SH7055` / `SH7058` / `SH7059` / `RH850`, EJ20/EJ25, FA20/FA24):**
   - **Primary Load Currency -- Engine Load (`g/rev`):**
     `Load [g/rev] = (MAF [g/s] * 60) / RPM`
