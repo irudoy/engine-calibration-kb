@@ -74,7 +74,7 @@ fact = "Individual cylinder fuel trims correct runner-to-runner airflow variatio
 ## Physical Principle & Equations
 
 ### 1. Why Peak Torque Occurs Rich of Stoichiometry (`lambda ~= 0.86-0.88`)
-At `lambda = 1.00`, incomplete microscopic mixing leaves pockets of excess oxygen and fuel, while high combustion temperatures dissociate `CO2` and `H2O` back into `CO`, `O2`, `H2`, and `OH`. Enriching to `lambda ~= 0.86-0.88` ensures virtually every oxygen molecule finds fuel, increases total product moles (raising expansion pressure), maximizes laminar flame speed `S_L`, and cools the intake charge slightly via extra fuel vaporization.
+At `lambda = 1.00`, incomplete microscopic mixing leaves pockets of excess oxygen and fuel, while high combustion temperatures dissociate `CO2` and `H2O` back into `CO`, `O2`, `H2`, and `OH`. Enriching to `lambda ~= 0.86-0.88` ensures virtually every oxygen molecule finds fuel, increases total product moles (raising expansion pressure), maximizes laminar flame speed `S_L`, and cools the intake charge slightly via extra fuel vaporization. Because `S_L` falls off on *both* sides of `lambda ~= 0.86-0.90`, leaning an overly rich high-RPM map (e.g. `0.78 -> 0.82-0.86`) speeds up combustion and reduces fuel cooling at the same time -- always re-verify MBT and knock-limited spark advance downward/on-dyno rather than adding advance blindly.
 
 ### 2. Thermal Cooling Effect of Enrichment (EGT & Knock)
 Every `0.05` decrease in `lambda` below `0.90` on gasoline reduces peak burned-gas temperature and pre-turbine EGT by roughly `40-70 C` via two mechanisms:
