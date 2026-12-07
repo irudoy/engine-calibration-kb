@@ -40,7 +40,9 @@ SERVER_INSTRUCTIONS = (
     "engine_calibration_kb_find_causal_path(from_id, to_id) to verify downstream coupling and safety constraints.\n"
     "5. Use engine_calibration_kb_calculate(calculator, params) for verified engineering math (knock_freq, injector, ethanol, "
     "air_mass, turbo, diesel_eoi, maf_scale, torque_power) and engine_calibration_kb_search_manuals(query) to verify "
-    "pinpoint textbook or OEM manual passages."
+    "pinpoint textbook or OEM manual passages.\n"
+    "6. When a lookup reveals a missing topic, weak invariant, or discrepancy against silicon/manuals (or confirms a critical "
+    "safety invariant), log it with engine_calibration_kb_log_feedback(verdict, note, topic_id, query)."
 )
 
 PROFILE_ENUM = ["all", *kb.VALID_PROFILES]
@@ -203,6 +205,37 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 },
             },
             "required": ["calculator"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "engine_calibration_kb_log_feedback",
+        "description": (
+            "Record explicit KB quality feedback (helpful, partial, missing, or inaccurate) into "
+            "the local improvement queue (logs/feedback.jsonl) and optional OTLP logs/metrics."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "verdict": {
+                    "type": "string",
+                    "enum": list(telemetry_mod.VALID_FEEDBACK_VERDICTS),
+                    "description": "Outcome assessment of the KB lookup.",
+                },
+                "note": {
+                    "type": "string",
+                    "description": "Concise description of what worked, was missing, or disagreed with hardware/manuals.",
+                },
+                "topic_id": {
+                    "type": "string",
+                    "description": "Optional related topic id.",
+                },
+                "query": {
+                    "type": "string",
+                    "description": "Optional triggering search query or symptom.",
+                },
+            },
+            "required": ["verdict", "note"],
             "additionalProperties": False,
         },
     },
@@ -403,6 +436,30 @@ def dispatch_tool(root: Path, name: str, arguments: dict[str, Any]) -> tuple[str
                     res = calc_mod.run_calculator(calc_name, params)
                     attrs["kb.warning_count"] = len(res.get("warnings", []))
                     text = json.dumps(res, indent=2, ensure_ascii=True)
+
+        elif name == "engine_calibration_kb_log_feedback":
+            verdict = str(arguments["verdict"])
+            note = str(arguments["note"])
+            topic_id = arguments.get("topic_id")
+            query = arguments.get("query")
+            attrs["kb.feedback_verdict"] = verdict
+            if topic_id is not None:
+                topic_id = str(topic_id) or None
+                attrs["kb.topic_id"] = topic_id
+            if query is not None:
+                query = str(query) or None
+                attrs["kb.query"] = query
+            entry = telemetry_mod.record_feedback(
+                root,
+                verdict=verdict,
+                note=note,
+                topic_id=topic_id,
+                query=query,
+                channel="mcp",
+                background_otlp=True,
+            )
+            attrs["kb.feedback_id"] = entry["id"]
+            text = json.dumps(entry, indent=2, ensure_ascii=True)
 
         else:
             text = f"Unknown tool: {name}"

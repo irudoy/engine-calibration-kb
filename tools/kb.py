@@ -2043,18 +2043,74 @@ def cmd_calc(args: argparse.Namespace, root: Path) -> int:
 
 def cmd_stats(args: argparse.Namespace, root: Path) -> int:
     events = telemetry_mod.load_events(root, days=args.days)
+    feedback = telemetry_mod.load_feedback(root, days=args.days)
     all_topic_ids = {t.id for t in load_topics(root)}
     report = telemetry_mod.analyze_usage(
         events,
         days=args.days,
         low_score_threshold=args.low_score,
         all_topic_ids=all_topic_ids,
+        feedback=feedback,
     )
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=True))
     else:
         print(telemetry_mod.format_stats_report(report, gaps_only=args.gaps))
     return 0
+
+
+def cmd_feedback(args: argparse.Namespace, root: Path) -> int:
+    action = args.feedback_command
+    if action == "add":
+        try:
+            entry = telemetry_mod.record_feedback(
+                root,
+                verdict=args.verdict,
+                note=args.note,
+                topic_id=args.topic,
+                query=args.query,
+                channel="cli",
+            )
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(entry, indent=2, ensure_ascii=True))
+        else:
+            print(f"Recorded feedback {entry['id']} [{entry['verdict']}] ({entry['status']}): {entry['note']}")
+        return 0
+
+    if action == "list":
+        items = telemetry_mod.load_feedback(root, status=args.status, days=args.days)
+        if args.json:
+            print(json.dumps(items, indent=2, ensure_ascii=True))
+            return 0
+        if not items:
+            print(f"No feedback entries found (status={args.status}).")
+            return 0
+        for item in items:
+            tpart = f" topic=`{item['topic_id']}`" if item.get("topic_id") else ""
+            qpart = f" query=`{item['query']}`" if item.get("query") else ""
+            res_part = f" (resolved: {item['resolution']})" if item.get("resolution") else ""
+            print(
+                f"- `{item['id']}` [{item['verdict']} / {item['status']}]{tpart}{qpart}: "
+                f"{item['note']}{res_part}"
+            )
+        return 0
+
+    if action == "resolve":
+        try:
+            updated = telemetry_mod.resolve_feedback(root, args.id, resolution=args.note)
+        except KeyError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(updated, indent=2, ensure_ascii=True))
+        else:
+            print(f"Resolved feedback {updated['id']}.")
+        return 0
+
+    return 1
 
 
 def cmd_check(args: argparse.Namespace, root: Path) -> int:
@@ -2183,6 +2239,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_stats)
+
+    sp_fb = sub.add_parser("feedback", help="Record, list, or resolve explicit KB quality feedback")
+    fb_sub = sp_fb.add_subparsers(dest="feedback_command", required=True)
+
+    f_add = fb_sub.add_parser("add", help="Record explicit feedback on KB usefulness or gaps")
+    f_add.add_argument("--verdict", required=True, choices=telemetry_mod.VALID_FEEDBACK_VERDICTS)
+    f_add.add_argument("--note", required=True, help="Short description of the gap, error, or helpful fact")
+    f_add.add_argument("--topic", default=None, help="Optional related topic id")
+    f_add.add_argument("--query", default=None, help="Optional triggering query or symptom")
+    f_add.add_argument("--json", action="store_true")
+    f_add.set_defaults(func=cmd_feedback)
+
+    f_list = fb_sub.add_parser("list", help="List recorded feedback entries")
+    f_list.add_argument("--status", default="open", choices=("open", "resolved", "all"))
+    f_list.add_argument("--days", type=int, default=None, help="Limit to entries within the last N days")
+    f_list.add_argument("--json", action="store_true")
+    f_list.set_defaults(func=cmd_feedback)
+
+    f_res = fb_sub.add_parser("resolve", help="Mark a feedback item as resolved")
+    f_res.add_argument("id", help="Feedback id (e.g., fb_1a2b3c4d)")
+    f_res.add_argument("--note", default=None, help="Optional resolution summary")
+    f_res.add_argument("--json", action="store_true")
+    f_res.set_defaults(func=cmd_feedback)
 
     sp_calc = sub.add_parser("calc", help="Run physics-grounded calibration engineering calculators")
     calc_sub = sp_calc.add_subparsers(dest="calc_command", required=True)

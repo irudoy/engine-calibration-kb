@@ -380,6 +380,7 @@ class McpServerTests(unittest.TestCase):
         self.assertIn("engine_calibration_kb_diagnose_symptom", tool_names)
         self.assertIn("engine_calibration_kb_search_manuals", tool_names)
         self.assertIn("engine_calibration_kb_calculate", tool_names)
+        self.assertIn("engine_calibration_kb_log_feedback", tool_names)
 
         # Call engine_calibration_kb_calculate via JSON-RPC
         calc_resp = mcp_server.handle_request(
@@ -773,9 +774,11 @@ class TelemetryTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
-        self.assertEqual(len(received), 1)
-        path, hdrs, payload = received[0]
-        self.assertEqual(path, "/v1/traces")
+        self.assertGreaterEqual(len(received), 2)
+        by_path = {p: (h, pl) for p, h, pl in received}
+        self.assertIn("/v1/traces", by_path)
+        self.assertIn("/v1/metrics", by_path)
+        hdrs, payload = by_path["/v1/traces"]
         self.assertEqual(hdrs.get("authorization"), "Bearer secret123")
         rs = payload["resourceSpans"][0]  # type: ignore[index]
         res_attrs = {a["key"]: a["value"]["stringValue"] for a in rs["resource"]["attributes"]}
@@ -790,6 +793,159 @@ class TelemetryTests(unittest.TestCase):
         span_attrs = {a["key"]: a["value"] for a in span["attributes"]}
         self.assertEqual(span_attrs["gen_ai.tool.name"]["stringValue"], "engine_calibration_kb_calculate")
         self.assertEqual(span_attrs["kb.calculator"]["stringValue"], "ethanol")
+
+        # Verify cumulative OTLP/HTTP metrics payload
+        _, m_payload = by_path["/v1/metrics"]
+        m_items = m_payload["resourceMetrics"][0]["scopeMetrics"][0]["metrics"]  # type: ignore[index]
+        m_by_name = {m["name"]: m for m in m_items}
+        self.assertIn("kb_tool_calls", m_by_name)
+        self.assertEqual(m_by_name["kb_tool_calls"]["sum"]["aggregationTemporality"], 2)
+        self.assertIn("kb_tool_duration", m_by_name)
+
+    def test_session_behavioral_signals_and_feedback_loop(self) -> None:
+        import json
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_fixture_kb(root)
+            kb.write_compiled_artifacts(root)
+            log_path = root / "logs" / "usage.jsonl"
+            fb_path = root / "logs" / "feedback.jsonl"
+
+            env = {
+                "ENGINE_KB_TELEMETRY": "1",
+                "ENGINE_KB_TELEMETRY_PATH": str(log_path),
+                "ENGINE_KB_FEEDBACK_PATH": str(fb_path),
+                "ENGINE_KB_SESSION_ID": "sess_behavior",
+                "OTEL_EXPORTER_OTLP_ENDPOINT": "",
+                "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "",
+                "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT": "",
+                "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT": "",
+            }
+            with mock.patch.dict(os.environ, env, clear=False):
+                # 1. Reformulation streak: two consecutive searches without get_topic,
+                #    first returns top_id that is never opened (abandoned), second followed by manual fallback.
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_search_topics",
+                            "arguments": {"query": "speed density"},
+                        },
+                    },
+                    root,
+                )
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_search_topics",
+                            "arguments": {"query": "wall wetting"},
+                        },
+                    },
+                    root,
+                )
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 3,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_search_manuals",
+                            "arguments": {"query": "x-tau film decay constant"},
+                        },
+                    },
+                    root,
+                )
+                # 2. Explicit feedback via MCP tool (one missing, one helpful)
+                fb1_resp = mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 4,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_log_feedback",
+                            "arguments": {
+                                "verdict": "missing",
+                                "topic_id": "wall_wetting_film",
+                                "query": "x-tau film decay constant",
+                                "note": "Add typical tau range vs coolant temperature",
+                            },
+                        },
+                    },
+                    root,
+                )
+                assert fb1_resp is not None and not fb1_resp["result"]["isError"]
+                fb1 = json.loads(fb1_resp["result"]["content"][0]["text"])
+
+                fb2_resp = mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 5,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_log_feedback",
+                            "arguments": {
+                                "verdict": "helpful",
+                                "topic_id": "ve_airflow_model",
+                                "note": "Charge temperature blend equation matched ECU behavior",
+                            },
+                        },
+                    },
+                    root,
+                )
+                assert fb2_resp is not None and not fb2_resp["result"]["isError"]
+
+            events = telemetry.load_events(root, log_path=log_path)
+            fb_items = telemetry.load_feedback(root, feedback_path=fb_path)
+            report = telemetry.analyze_usage(events, feedback=fb_items)
+
+            self.assertEqual(len(report["gaps"]["manual_fallbacks"]), 1)
+            self.assertEqual(report["gaps"]["manual_fallbacks"][0]["manual_query"], "x-tau film decay constant")
+            self.assertEqual(len(report["gaps"]["query_reformulations"]), 1)
+            self.assertEqual(report["gaps"]["query_reformulations"][0]["attempts"], 2)
+            self.assertEqual(report["effectiveness"]["top1_abandon_rate_pct"], 100.0)
+            self.assertEqual(report["effectiveness"]["feedback_helpful_rate_pct"], 50.0)
+            self.assertEqual(report["feedback"]["open"], 1)
+            self.assertEqual(report["gaps"]["open_feedback"][0]["id"], fb1["id"])
+
+            md = telemetry.format_stats_report(report)
+            self.assertIn("Effectiveness Signals", md)
+            self.assertIn("Open Explicit Feedback", md)
+            self.assertIn("KB -> Manual Fallbacks", md)
+            self.assertIn("Query Reformulation Chains", md)
+
+            # 3. Resolve feedback via CLI and verify it drops out of open_feedback
+            cli_env = dict(os.environ)
+            cli_env["ENGINE_KB_TELEMETRY_PATH"] = str(log_path)
+            cli_env["ENGINE_KB_FEEDBACK_PATH"] = str(fb_path)
+            cli_env["ENGINE_KB_TELEMETRY"] = "0"
+            res_proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO_ROOT / "tools" / "kb.py"),
+                    "feedback",
+                    "resolve",
+                    fb1["id"],
+                    "--note",
+                    "Added tau vs ECT table",
+                    "--json",
+                ],
+                capture_output=True,
+                text=True,
+                env=cli_env,
+                timeout=10,
+                check=True,
+            )
+            resolved = json.loads(res_proc.stdout)
+            self.assertEqual(resolved["status"], "resolved")
+            remaining_open = telemetry.load_feedback(root, status="open", feedback_path=fb_path)
+            self.assertEqual(remaining_open, [])
 
     def test_cli_telemetry_and_stats_command(self) -> None:
         import json
