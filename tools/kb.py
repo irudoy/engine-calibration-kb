@@ -13,6 +13,7 @@ import math
 import re
 import sqlite3
 import sys
+import time
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,6 +21,7 @@ from typing import Any
 
 import calc as calc_mod
 import refs as refs_mod
+import telemetry as telemetry_mod
 
 VALID_KINDS = frozenset(
     {
@@ -1418,145 +1420,282 @@ def cmd_build(args: argparse.Namespace, root: Path) -> int:
 
 
 def cmd_bootstrap(args: argparse.Namespace, root: Path) -> int:
-    print(assemble_bootstrap(root, args.profile))
+    start_ns = time.time_ns()
+    text = assemble_bootstrap(root, args.profile)
+    print(text)
+    telemetry_mod.record_event(
+        root,
+        tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["bootstrap"],
+        channel="cli",
+        start_ns=start_ns,
+        attributes={
+            "kb.profile": args.profile,
+            "kb.response_bytes": len(text.encode("utf-8")),
+        },
+    )
     return 0
 
 
 def cmd_search(args: argparse.Namespace, root: Path) -> int:
+    start_ns = time.time_ns()
     res = search_kb(root, args.query, profile=args.profile, limit=args.limit, expand_hops=args.expand)
     if args.json:
-        print(json.dumps(res, indent=2, ensure_ascii=True))
-        return 0
-    print(f"Query: {res['query']}")
-    print("\n## Direct Matches")
-    if not res["direct"]:
-        print("- No direct matches.")
-    for item in res["direct"]:
-        print(
-            f"- `{item['id']}` ({item['domain']} / {item['kind']}, score={item['score']}): "
-            f"{item['title']} -- {item['summary_l0']}"
-        )
-    if res["expanded"]:
-        print("\n## Graph-Expanded Context (PPR 1-2 hops)")
-        for item in res["expanded"]:
-            print(
-                f"- `{item['id']}` ({item['domain']}, ppr={item['ppr_score']}): "
-                f"{item['title']}\n  via: {item['via']}"
+        out = json.dumps(res, indent=2, ensure_ascii=True)
+    else:
+        lines: list[str] = [f"Query: {res['query']}", "", "## Direct Matches"]
+        if not res["direct"]:
+            lines.append("- No direct matches.")
+        for item in res["direct"]:
+            lines.append(
+                f"- `{item['id']}` ({item['domain']} / {item['kind']}, score={item['score']}): "
+                f"{item['title']} -- {item['summary_l0']}"
             )
+        if res["expanded"]:
+            lines.extend(["", "## Graph-Expanded Context (PPR 1-2 hops)"])
+            for item in res["expanded"]:
+                lines.append(
+                    f"- `{item['id']}` ({item['domain']}, ppr={item['ppr_score']}): "
+                    f"{item['title']}\n  via: {item['via']}"
+                )
+        out = "\n".join(lines)
+    print(out)
+    direct = res.get("direct", [])
+    attrs: dict[str, Any] = {
+        "kb.query": args.query,
+        "kb.profile": args.profile,
+        "kb.hit_count": len(direct),
+        "kb.expanded_count": len(res.get("expanded", [])),
+        "kb.response_bytes": len(out.encode("utf-8")),
+    }
+    if direct:
+        attrs["kb.top_id"] = direct[0]["id"]
+        attrs["kb.top_score"] = direct[0]["score"]
+    telemetry_mod.record_event(
+        root,
+        tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["search"],
+        channel="cli",
+        start_ns=start_ns,
+        attributes=attrs,
+    )
     return 0
 
 
 def cmd_show(args: argparse.Namespace, root: Path) -> int:
+    start_ns = time.time_ns()
     topics = load_topics(root)
     sources = load_sources(root)
     topic_by_id = {t.id: t for t in topics}
     if args.topic_id not in topic_by_id:
-        print(f"Error: topic '{args.topic_id}' not found.", file=sys.stderr)
+        msg = f"topic '{args.topic_id}' not found."
+        print(f"Error: {msg}", file=sys.stderr)
+        telemetry_mod.record_event(
+            root,
+            tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["show"],
+            channel="cli",
+            start_ns=start_ns,
+            is_error=True,
+            error_type="KeyError",
+            error_message=msg,
+            attributes={"kb.topic_id": args.topic_id, "kb.level": args.level},
+        )
         return 1
     t = topic_by_id[args.topic_id]
     outgoing, incoming, _ = build_adjacency(topics)
 
     if args.level == "l0":
-        print(f"`{t.id}` [{t.domain} / {t.kind}]: {t.summary_l0}")
+        out = f"`{t.id}` [{t.domain} / {t.kind}]: {t.summary_l0}"
+        print(out)
+        telemetry_mod.record_event(
+            root,
+            tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["show"],
+            channel="cli",
+            start_ns=start_ns,
+            attributes={
+                "kb.topic_id": args.topic_id,
+                "kb.level": args.level,
+                "kb.response_bytes": len(out.encode("utf-8")),
+            },
+        )
         return 0
 
-    print(f"# {t.title} (`{t.id}`)")
-    print(
-        f"Domain: `{t.domain}` | Kind: `{t.kind}` | Profiles: `{', '.join(t.profiles)}` | "
-        f"Updated: `{t.updated}`"
-    )
-    print(f"ECU Families: `{', '.join(t.ecu_families)}`")
-    print()
-    if args.level == "l1":
-        print(t.l1_body)
-    else:
-        print(t.full_body)
+    lines: list[str] = [
+        f"# {t.title} (`{t.id}`)",
+        (
+            f"Domain: `{t.domain}` | Kind: `{t.kind}` | Profiles: `{', '.join(t.profiles)}` | "
+            f"Updated: `{t.updated}`"
+        ),
+        f"ECU Families: `{', '.join(t.ecu_families)}`",
+        "",
+        t.l1_body if args.level == "l1" else t.full_body,
+    ]
 
     if outgoing[t.id] or incoming[t.id]:
-        print("\n## Graph Relations")
+        lines.append("\n## Graph Relations")
         for e in outgoing[t.id]:
-            print(f"- `--[{e.type}]-->` `{e.target}`: {e.note}")
+            lines.append(f"- `--[{e.type}]-->` `{e.target}`: {e.note}")
         for e in incoming[t.id]:
-            print(f"- `<--[{e.type}]--` `{e.source}`: {e.note}")
+            lines.append(f"- `<--[{e.type}]--` `{e.source}`: {e.note}")
 
     if t.citations:
-        print("\n## Pinpoint Citations")
+        lines.append("\n## Pinpoint Citations")
         for cit in t.citations:
-            print(f"- `{cit.source}` ({cit.section}): {cit.fact}")
+            lines.append(f"- `{cit.source}` ({cit.section}): {cit.fact}")
 
-    print("\n## Sources")
+    lines.append("\n## Sources")
     for sid in t.sources:
         src = sources.get(sid)
         if src:
-            print(f"- `{sid}` ({src['access']}): {src['title']} -- {src['url']}")
+            lines.append(f"- `{sid}` ({src['access']}): {src['title']} -- {src['url']}")
         else:
-            print(f"- `{sid}`")
+            lines.append(f"- `{sid}`")
+
+    out = "\n".join(lines)
+    print(out)
+    telemetry_mod.record_event(
+        root,
+        tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["show"],
+        channel="cli",
+        start_ns=start_ns,
+        attributes={
+            "kb.topic_id": args.topic_id,
+            "kb.level": args.level,
+            "kb.response_bytes": len(out.encode("utf-8")),
+        },
+    )
     return 0
 
 
 def cmd_impact(args: argparse.Namespace, root: Path) -> int:
+    start_ns = time.time_ns()
     try:
         res = trace_impact(root, args.topic_id, max_depth=args.depth)
     except KeyError as exc:
         print(f"Error: {exc}", file=sys.stderr)
+        telemetry_mod.record_event(
+            root,
+            tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["impact"],
+            channel="cli",
+            start_ns=start_ns,
+            is_error=True,
+            error_type="KeyError",
+            error_message=str(exc),
+            attributes={"kb.topic_id": args.topic_id, "kb.depth": args.depth},
+        )
         return 1
     if args.json:
-        print(json.dumps(res, indent=2, ensure_ascii=True))
-        return 0
-    print(f"# Impact Analysis for `{res['root']}` ({res['title']})")
-    if not res["impacted"]:
-        print("- No downstream impacts found.")
-        return 0
-    for item in res["impacted"]:
-        indent = "  " * (item["depth"] - 1)
-        print(
-            f"{indent}- [hop {item['depth']}] `{item['id']}` ({item['domain']} / {item['kind']}) "
-            f"via `{item['relation']}` from `{item['from']}`: {item['note']}"
-        )
+        out = json.dumps(res, indent=2, ensure_ascii=True)
+    else:
+        lines = [f"# Impact Analysis for `{res['root']}` ({res['title']})"]
+        if not res["impacted"]:
+            lines.append("- No downstream impacts found.")
+        for item in res["impacted"]:
+            indent = "  " * (item["depth"] - 1)
+            lines.append(
+                f"{indent}- [hop {item['depth']}] `{item['id']}` ({item['domain']} / {item['kind']}) "
+                f"via `{item['relation']}` from `{item['from']}`: {item['note']}"
+            )
+        out = "\n".join(lines)
+    print(out)
+    telemetry_mod.record_event(
+        root,
+        tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["impact"],
+        channel="cli",
+        start_ns=start_ns,
+        attributes={
+            "kb.topic_id": args.topic_id,
+            "kb.depth": args.depth,
+            "kb.hit_count": len(res.get("impacted", [])),
+            "kb.response_bytes": len(out.encode("utf-8")),
+        },
+    )
     return 0
 
 
 def cmd_path(args: argparse.Namespace, root: Path) -> int:
+    start_ns = time.time_ns()
     try:
         res = find_path(root, args.from_id, args.to_id)
     except KeyError as exc:
         print(f"Error: {exc}", file=sys.stderr)
+        telemetry_mod.record_event(
+            root,
+            tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["path"],
+            channel="cli",
+            start_ns=start_ns,
+            is_error=True,
+            error_type="KeyError",
+            error_message=str(exc),
+            attributes={"kb.from_id": args.from_id, "kb.to_id": args.to_id},
+        )
         return 1
     if args.json:
-        print(json.dumps(res, indent=2, ensure_ascii=True))
-        return 0
-    print(f"# Path: `{res['from']}` -> `{res['to']}` (mode: {res['mode']})")
-    if res["mode"] == "unreachable":
-        print("- No path exists between these topics.")
-        return 0
-    for idx, step in enumerate(res["steps"], start=1):
-        print(f"{idx}. `{step['from']}` {step['arrow']} `{step['to']}` -- {step['note']}")
+        out = json.dumps(res, indent=2, ensure_ascii=True)
+    else:
+        lines = [f"# Path: `{res['from']}` -> `{res['to']}` (mode: {res['mode']})"]
+        if res["mode"] == "unreachable":
+            lines.append("- No path exists between these topics.")
+        else:
+            for idx, step in enumerate(res["steps"], start=1):
+                lines.append(f"{idx}. `{step['from']}` {step['arrow']} `{step['to']}` -- {step['note']}")
+        out = "\n".join(lines)
+    print(out)
+    telemetry_mod.record_event(
+        root,
+        tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["path"],
+        channel="cli",
+        start_ns=start_ns,
+        attributes={
+            "kb.from_id": args.from_id,
+            "kb.to_id": args.to_id,
+            "kb.path_mode": res.get("mode"),
+            "kb.hop_count": len(res.get("steps", [])),
+            "kb.response_bytes": len(out.encode("utf-8")),
+        },
+    )
     return 0
 
 
 def cmd_diagnose(args: argparse.Namespace, root: Path) -> int:
+    start_ns = time.time_ns()
     res = diagnose_symptom(root, args.symptom)
     if args.json:
-        print(json.dumps(res, indent=2, ensure_ascii=True))
-        return 0
-    print(f"# Symptom Diagnosis: {res['query']}")
-    if not res["matches"]:
-        print("- No matching symptom nodes found.")
-        return 0
-    for m in res["matches"]:
-        print(f"\n## `{m['symptom_id']}` -- {m['title']}")
-        print(m["summary_l0"])
-        if not m["causes"]:
-            print("- No linked root causes yet.")
-        for c in m["causes"]:
-            print(f"- **Cause:** `{c['id']}` ({c['domain']}) -- {c['mechanism']}")
-            if c["verify_first"]:
-                prereqs = ", ".join(f"`{p['id']}`" for p in c["verify_first"])
-                print(f"  Verify prerequisites first: {prereqs}")
+        out = json.dumps(res, indent=2, ensure_ascii=True)
+    else:
+        lines = [f"# Symptom Diagnosis: {res['query']}"]
+        if not res["matches"]:
+            lines.append("- No matching symptom nodes found.")
+        for m in res["matches"]:
+            lines.append(f"\n## `{m['symptom_id']}` -- {m['title']}")
+            lines.append(m["summary_l0"])
+            if not m["causes"]:
+                lines.append("- No linked root causes yet.")
+            for c in m["causes"]:
+                lines.append(f"- **Cause:** `{c['id']}` ({c['domain']}) -- {c['mechanism']}")
+                if c["verify_first"]:
+                    prereqs = ", ".join(f"`{p['id']}`" for p in c["verify_first"])
+                    lines.append(f"  Verify prerequisites first: {prereqs}")
+        out = "\n".join(lines)
+    print(out)
+    matches = res.get("matches", [])
+    attrs: dict[str, Any] = {
+        "kb.query": args.symptom,
+        "kb.hit_count": len(matches),
+        "kb.response_bytes": len(out.encode("utf-8")),
+    }
+    if matches:
+        attrs["kb.top_id"] = matches[0]["symptom_id"]
+    telemetry_mod.record_event(
+        root,
+        tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["diagnose"],
+        channel="cli",
+        start_ns=start_ns,
+        attributes=attrs,
+    )
     return 0
 
 
 def cmd_list(args: argparse.Namespace, root: Path) -> int:
+    start_ns = time.time_ns()
     domains = load_domains(root)
     topics = load_topics(root)
     by_dom: dict[str, list[Topic]] = collections.defaultdict(list)
@@ -1564,14 +1703,27 @@ def cmd_list(args: argparse.Namespace, root: Path) -> int:
         if args.profile == "all" or args.profile in t.profiles:
             by_dom[t.domain].append(t)
 
+    lines: list[str] = []
     for dom in domains:
         if args.profile != "all" and args.profile not in dom["profiles"]:
             continue
         d_id = dom["id"]
         d_topics = sorted(by_dom.get(d_id, []), key=lambda x: x.id)
-        print(f"{d_id} ({len(d_topics)} topics) -- {dom['title']}")
+        lines.append(f"{d_id} ({len(d_topics)} topics) -- {dom['title']}")
         for t in d_topics:
-            print(f"  - {t.id} [{t.kind}]: {t.title}")
+            lines.append(f"  - {t.id} [{t.kind}]: {t.title}")
+    out = "\n".join(lines)
+    print(out)
+    telemetry_mod.record_event(
+        root,
+        tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["list"],
+        channel="cli",
+        start_ns=start_ns,
+        attributes={
+            "kb.profile": args.profile,
+            "kb.response_bytes": len(out.encode("utf-8")),
+        },
+    )
     return 0
 
 
@@ -1655,12 +1807,30 @@ def cmd_refs(args: argparse.Namespace, root: Path) -> int:
         return 1 if fail_n > 0 and args.strict else 0
 
     if action == "search":
+        start_ns = time.time_ns()
         hits = refs_mod.search_raw_texts(root, args.query, source_id=args.id, limit=args.limit)
         if not hits:
-            print("No matches in raw/_text/ (run `python3 tools/kb.py refs fetch` first).")
-            return 0
-        for h in hits:
-            print(f"- [{h['source_id']}] {h['file']}:{h['line']}: {h['snippet']}")
+            out = "No matches in raw/_text/ (run `python3 tools/kb.py refs fetch` first)."
+        else:
+            out = "\n".join(
+                f"- [{h['source_id']}] {h['file']}:{h['line']}: {h['snippet']}" for h in hits
+            )
+        print(out)
+        attrs: dict[str, Any] = {
+            "kb.query": args.query,
+            "kb.source_id": args.id,
+            "kb.hit_count": len(hits),
+            "kb.response_bytes": len(out.encode("utf-8")),
+        }
+        if hits:
+            attrs["kb.top_id"] = hits[0]["source_id"]
+        telemetry_mod.record_event(
+            root,
+            tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["refs_search"],
+            channel="cli",
+            start_ns=start_ns,
+            attributes=attrs,
+        )
         return 0
 
     if action == "coverage":
@@ -1800,7 +1970,7 @@ def cmd_bench(args: argparse.Namespace, root: Path) -> int:
 
 
 def cmd_calc(args: argparse.Namespace, root: Path) -> int:
-    del root  # Pure physics/engineering calculation; no filesystem state required
+    start_ns = time.time_ns()
     calc_name = args.calc_command
     if calc_name == "list":
         if args.json:
@@ -1812,13 +1982,26 @@ def cmd_calc(args: argparse.Namespace, root: Path) -> int:
                 }
                 for k, v in sorted(calc_mod.CALCULATORS.items())
             }
-            print(json.dumps(meta, indent=2, ensure_ascii=True))
+            out = json.dumps(meta, indent=2, ensure_ascii=True)
         else:
+            lines: list[str] = []
             for k, v in sorted(calc_mod.CALCULATORS.items()):
                 req = ", ".join(v["required"])
                 opt = ", ".join(v["optional"])
-                print(f"- {k}: {v['summary']}")
-                print(f"    required: {req} | optional: {opt}")
+                lines.append(f"- {k}: {v['summary']}")
+                lines.append(f"    required: {req} | optional: {opt}")
+            out = "\n".join(lines)
+        print(out)
+        telemetry_mod.record_event(
+            root,
+            tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["calc"],
+            channel="cli",
+            start_ns=start_ns,
+            attributes={
+                "kb.calculator": "list",
+                "kb.response_bytes": len(out.encode("utf-8")),
+            },
+        )
         return 0
 
     skip = {"command", "calc_command", "func", "json", "root"}
@@ -1827,12 +2010,50 @@ def cmd_calc(args: argparse.Namespace, root: Path) -> int:
         res = calc_mod.run_calculator(calc_name, params)
     except (KeyError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
+        telemetry_mod.record_event(
+            root,
+            tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["calc"],
+            channel="cli",
+            start_ns=start_ns,
+            is_error=True,
+            error_type=type(exc).__name__,
+            error_message=str(exc),
+            attributes={"kb.calculator": calc_name},
+        )
         return 1
 
     if args.json:
-        print(json.dumps(res, indent=2, ensure_ascii=True))
+        out = json.dumps(res, indent=2, ensure_ascii=True)
     else:
-        print(calc_mod.format_calc_markdown(res))
+        out = calc_mod.format_calc_markdown(res)
+    print(out)
+    telemetry_mod.record_event(
+        root,
+        tool_name=telemetry_mod.CLI_TO_CANONICAL_TOOL["calc"],
+        channel="cli",
+        start_ns=start_ns,
+        attributes={
+            "kb.calculator": calc_name,
+            "kb.warning_count": len(res.get("warnings", [])),
+            "kb.response_bytes": len(out.encode("utf-8")),
+        },
+    )
+    return 0
+
+
+def cmd_stats(args: argparse.Namespace, root: Path) -> int:
+    events = telemetry_mod.load_events(root, days=args.days)
+    all_topic_ids = {t.id for t in load_topics(root)}
+    report = telemetry_mod.analyze_usage(
+        events,
+        days=args.days,
+        low_score_threshold=args.low_score,
+        all_topic_ids=all_topic_ids,
+    )
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=True))
+    else:
+        print(telemetry_mod.format_stats_report(report, gaps_only=args.gaps))
     return 0
 
 
@@ -1950,6 +2171,18 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--file", type=Path, default=None, help="Optional path to custom benchmark TOML file")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_bench)
+
+    sp = sub.add_parser("stats", help="Analyze local usage telemetry and KB improvement gaps")
+    sp.add_argument("--days", type=int, default=None, help="Limit report to events within the last N days")
+    sp.add_argument("--gaps", action="store_true", help="Show only improvement-loop gaps and suggestions")
+    sp.add_argument(
+        "--low-score",
+        type=float,
+        default=telemetry_mod.DEFAULT_LOW_SCORE_THRESHOLD,
+        help="Top-score threshold below which search hits are flagged as weak",
+    )
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_stats)
 
     sp_calc = sub.add_parser("calc", help="Run physics-grounded calibration engineering calculators")
     calc_sub = sp_calc.add_subparsers(dest="calc_command", required=True)

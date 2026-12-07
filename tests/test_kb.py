@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+# Keep test runs from writing to the repository's live logs/usage.jsonl;
+# TelemetryTests explicitly enables telemetry with isolated temporary paths.
+os.environ.setdefault("ENGINE_KB_TELEMETRY", "0")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools"))
@@ -15,6 +21,7 @@ import calc  # noqa: E402
 import kb  # noqa: E402
 import mcp_server  # noqa: E402
 import refs  # noqa: E402
+import telemetry  # noqa: E402
 
 
 def _write_fixture_kb(root: Path) -> None:
@@ -548,6 +555,274 @@ class CalculatorTests(unittest.TestCase):
         data = json.loads(proc.stdout)
         self.assertEqual(data["calculator"], "ethanol")
         self.assertAlmostEqual(data["results"]["afr_stoich"], 9.81, places=1)
+
+
+class TelemetryTests(unittest.TestCase):
+    def test_mcp_recording_opt_out_and_gap_analysis(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_fixture_kb(root)
+            kb.write_compiled_artifacts(root)
+            log_path = root / "logs" / "usage.jsonl"
+
+            # Opt-out prevents any log writes
+            with mock.patch.dict(
+                os.environ,
+                {"ENGINE_KB_TELEMETRY": "0", "ENGINE_KB_TELEMETRY_PATH": str(log_path)},
+                clear=False,
+            ):
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_search_topics",
+                            "arguments": {"query": "wall wetting"},
+                        },
+                    },
+                    root,
+                )
+            self.assertFalse(log_path.exists())
+
+            # Enable telemetry with a fixed session id to exercise full loop
+            env = {
+                "ENGINE_KB_TELEMETRY": "1",
+                "ENGINE_KB_TELEMETRY_PATH": str(log_path),
+                "ENGINE_KB_SESSION_ID": "sess_alpha",
+                "OTEL_EXPORTER_OTLP_ENDPOINT": "",
+                "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "",
+            }
+            with mock.patch.dict(os.environ, env, clear=False):
+                # Direct search hit
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_search_topics",
+                            "arguments": {"query": "wall wetting"},
+                        },
+                    },
+                    root,
+                )
+                # Zero-hit search
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 3,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_search_topics",
+                            "arguments": {"query": "zzz_nonexistent_manifold_xyz"},
+                        },
+                    },
+                    root,
+                )
+                # L1 -> L2 escalation in the same session
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 4,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_get_topic",
+                            "arguments": {"topic_id": "wall_wetting_film", "level": "l1"},
+                        },
+                    },
+                    root,
+                )
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 5,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_get_topic",
+                            "arguments": {"topic_id": "wall_wetting_film", "level": "l2"},
+                        },
+                    },
+                    root,
+                )
+                # Missing topic error
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 6,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_get_topic",
+                            "arguments": {"topic_id": "missing_topic_id", "level": "l1"},
+                        },
+                    },
+                    root,
+                )
+                # Calculator call
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 7,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "engine_calibration_kb_calculate",
+                            "arguments": {"calculator": "knock_freq", "params": {"bore_mm": 85.0}},
+                        },
+                    },
+                    root,
+                )
+                # Resource read
+                mcp_server.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 8,
+                        "method": "resources/read",
+                        "params": {"uri": "engine-calibration-kb://graph/report"},
+                    },
+                    root,
+                )
+
+            events = telemetry.load_events(root, log_path=log_path)
+            self.assertEqual(len(events), 7)
+            self.assertEqual(events[0]["gen_ai.operation.name"], "execute_tool")
+            self.assertEqual(events[0]["kb.channel"], "mcp")
+            self.assertEqual(events[0]["kb.top_id"], "wall_wetting_film")
+            self.assertEqual(events[1]["kb.hit_count"], 0)
+            self.assertEqual(events[4]["status"], "error")
+            self.assertEqual(events[4]["error.type"], "KeyError")
+            self.assertEqual(events[6]["gen_ai.operation.name"], "read_resource")
+
+            report = telemetry.analyze_usage(
+                events,
+                all_topic_ids={t.id for t in kb.load_topics(root)},
+            )
+            self.assertEqual(report["overview"]["total_events"], 7)
+            self.assertEqual(report["overview"]["unique_sessions"], 1)
+            self.assertEqual(report["overview"]["errors"], 1)
+            self.assertEqual(report["coverage"]["read_topics"], 1)
+            self.assertEqual(report["gaps"]["zero_hit_queries"][0]["query"], "zzz_nonexistent_manifold_xyz")
+            self.assertEqual(report["gaps"]["high_escalation_topics"][0]["topic_id"], "wall_wetting_film")
+            self.assertEqual(report["gaps"]["high_escalation_topics"][0]["l1_to_l2_escalations"], 1)
+            self.assertTrue(report["gaps"]["suggestions"])
+
+            md = telemetry.format_stats_report(report)
+            self.assertIn("Zero-Hit Queries", md)
+            self.assertIn("L1 -> L2 Escalations", md)
+            self.assertIn("Suggested KB Improvements", md)
+
+    def test_otlp_http_export_and_traceparent(self) -> None:
+        import http.server
+        import json
+        import threading
+
+        received: list[tuple[str, dict[str, str], dict[str, object]]] = []
+
+        class _Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                hdrs = {k.lower(): v for k, v in self.headers.items()}
+                received.append((self.path, hdrs, json.loads(raw.decode("utf-8"))))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+                return
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), _Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                _write_fixture_kb(root)
+                kb.write_compiled_artifacts(root)
+                log_path = root / "logs" / "usage.jsonl"
+
+                trace_id = "0123456789abcdef0123456789abcdef"
+                parent_id = "fedcba9876543210"
+                env = {
+                    "ENGINE_KB_TELEMETRY": "1",
+                    "ENGINE_KB_TELEMETRY_PATH": str(log_path),
+                    "ENGINE_KB_OTLP_SYNC": "1",
+                    "OTEL_EXPORTER_OTLP_ENDPOINT": f"http://127.0.0.1:{port}",
+                    "OTEL_EXPORTER_OTLP_HEADERS": "authorization=Bearer%20secret123",
+                    "OTEL_RESOURCE_ATTRIBUTES": "project.name=vq,deployment.environment=dev",
+                    "OTEL_SERVICE_NAME": "ecal-test-svc",
+                    "TRACEPARENT": f"00-{trace_id}-{parent_id}-01",
+                }
+                with mock.patch.dict(os.environ, env, clear=False):
+                    resp = mcp_server.handle_request(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": 99,
+                            "method": "tools/call",
+                            "params": {
+                                "name": "engine_calibration_kb_calculate",
+                                "arguments": {"calculator": "ethanol", "params": {"e_pct": 85.0}},
+                            },
+                        },
+                        root,
+                    )
+                    assert resp is not None
+                    self.assertFalse(resp["result"]["isError"])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        self.assertEqual(len(received), 1)
+        path, hdrs, payload = received[0]
+        self.assertEqual(path, "/v1/traces")
+        self.assertEqual(hdrs.get("authorization"), "Bearer secret123")
+        rs = payload["resourceSpans"][0]  # type: ignore[index]
+        res_attrs = {a["key"]: a["value"]["stringValue"] for a in rs["resource"]["attributes"]}
+        self.assertEqual(res_attrs["service.name"], "ecal-test-svc")
+        self.assertEqual(res_attrs["project.name"], "vq")
+        span = rs["scopeSpans"][0]["spans"][0]
+        self.assertEqual(span["traceId"], trace_id)
+        self.assertEqual(span["parentSpanId"], parent_id)
+        self.assertEqual(span["name"], "execute_tool engine_calibration_kb_calculate")
+        self.assertEqual(span["kind"], 2)
+        self.assertEqual(span["status"]["code"], 1)
+        span_attrs = {a["key"]: a["value"] for a in span["attributes"]}
+        self.assertEqual(span_attrs["gen_ai.tool.name"]["stringValue"], "engine_calibration_kb_calculate")
+        self.assertEqual(span_attrs["kb.calculator"]["stringValue"], "ethanol")
+
+    def test_cli_telemetry_and_stats_command(self) -> None:
+        import json
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "usage.jsonl"
+            env = dict(os.environ)
+            env["ENGINE_KB_TELEMETRY"] = "1"
+            env["ENGINE_KB_TELEMETRY_PATH"] = str(log_path)
+            env.pop("OTEL_EXPORTER_OTLP_ENDPOINT", None)
+            env.pop("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", None)
+
+            subprocess.run(
+                [sys.executable, str(REPO_ROOT / "tools" / "kb.py"), "search", "wall wetting", "--json"],
+                capture_output=True,
+                text=True,
+                env=env,
+                timeout=15,
+                check=True,
+            )
+            stats_proc = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "tools" / "kb.py"), "stats", "--json"],
+                capture_output=True,
+                text=True,
+                env=env,
+                timeout=15,
+                check=True,
+            )
+            stats = json.loads(stats_proc.stdout)
+            self.assertEqual(stats["overview"]["total_events"], 1)
+            self.assertEqual(stats["overview"]["channels"].get("cli"), 1)
+            self.assertEqual(stats["by_tool"][0]["tool"], "engine_calibration_kb_search_topics")
 
 
 if __name__ == "__main__":

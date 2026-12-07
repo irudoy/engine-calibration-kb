@@ -11,6 +11,7 @@ import argparse
 import io
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ if str(TOOLS_DIR) not in sys.path:
 import calc as calc_mod  # noqa: E402
 import kb  # noqa: E402
 import refs as refs_mod  # noqa: E402
+import telemetry as telemetry_mod  # noqa: E402
 
 SERVER_NAME = "engine-calibration-kb"
 SERVER_VERSION = "1.0.0"
@@ -287,58 +289,99 @@ def _render_list(root: Path, profile: str) -> str:
 
 
 def dispatch_tool(root: Path, name: str, arguments: dict[str, Any]) -> tuple[str, bool]:
+    start_ns = time.time_ns()
+    attrs: dict[str, Any] = {}
+    err_type: str | None = None
+    err_msg: str | None = None
+    text = ""
+    is_error = False
+
     try:
         if name == "engine_calibration_kb_bootstrap":
             profile = str(arguments.get("profile", "all"))
-            return kb.assemble_bootstrap(root, profile), False
+            attrs["kb.profile"] = profile
+            text = kb.assemble_bootstrap(root, profile)
 
-        if name == "engine_calibration_kb_search_topics":
+        elif name == "engine_calibration_kb_search_topics":
             query = str(arguments["query"])
             profile = str(arguments.get("profile", "all"))
             limit = int(arguments.get("limit", 6))
             expand = int(arguments.get("expand", 4))
+            attrs["kb.query"] = query
+            attrs["kb.profile"] = profile
             res = kb.search_kb(root, query, profile=profile, limit=limit, expand_hops=expand)
-            return json.dumps(res, indent=2, ensure_ascii=True), False
+            direct = res.get("direct", [])
+            attrs["kb.hit_count"] = len(direct)
+            attrs["kb.expanded_count"] = len(res.get("expanded", []))
+            if direct:
+                attrs["kb.top_id"] = direct[0]["id"]
+                attrs["kb.top_score"] = direct[0]["score"]
+            text = json.dumps(res, indent=2, ensure_ascii=True)
 
-        if name == "engine_calibration_kb_get_topic":
+        elif name == "engine_calibration_kb_get_topic":
             topic_id = str(arguments["topic_id"])
             level = str(arguments.get("level", "l1"))
+            attrs["kb.topic_id"] = topic_id
+            attrs["kb.level"] = level
             if level not in ("l0", "l1", "l2"):
-                return f"Invalid level '{level}'. Expected l0, l1, or l2.", True
-            return _render_show(root, topic_id, level), False
+                text = f"Invalid level '{level}'. Expected l0, l1, or l2."
+                is_error = True
+                err_type = "ValueError"
+                err_msg = text
+            else:
+                text = _render_show(root, topic_id, level)
 
-        if name == "engine_calibration_kb_diagnose_symptom":
+        elif name == "engine_calibration_kb_diagnose_symptom":
             symptom = str(arguments["symptom"])
+            attrs["kb.query"] = symptom
             res = kb.diagnose_symptom(root, symptom)
-            return json.dumps(res, indent=2, ensure_ascii=True), False
+            matches = res.get("matches", [])
+            attrs["kb.hit_count"] = len(matches)
+            if matches:
+                attrs["kb.top_id"] = matches[0]["symptom_id"]
+            text = json.dumps(res, indent=2, ensure_ascii=True)
 
-        if name == "engine_calibration_kb_trace_impact":
+        elif name == "engine_calibration_kb_trace_impact":
             topic_id = str(arguments["topic_id"])
             depth = int(arguments.get("depth", 3))
+            attrs["kb.topic_id"] = topic_id
+            attrs["kb.depth"] = depth
             res = kb.trace_impact(root, topic_id, max_depth=depth)
-            return json.dumps(res, indent=2, ensure_ascii=True), False
+            attrs["kb.hit_count"] = len(res.get("impacted", []))
+            text = json.dumps(res, indent=2, ensure_ascii=True)
 
-        if name == "engine_calibration_kb_find_causal_path":
+        elif name == "engine_calibration_kb_find_causal_path":
             from_id = str(arguments["from_id"])
             to_id = str(arguments["to_id"])
+            attrs["kb.from_id"] = from_id
+            attrs["kb.to_id"] = to_id
             res = kb.find_path(root, from_id, to_id)
-            return json.dumps(res, indent=2, ensure_ascii=True), False
+            attrs["kb.path_mode"] = res.get("mode")
+            attrs["kb.hop_count"] = len(res.get("steps", []))
+            text = json.dumps(res, indent=2, ensure_ascii=True)
 
-        if name == "engine_calibration_kb_list_domains":
+        elif name == "engine_calibration_kb_list_domains":
             profile = str(arguments.get("profile", "all"))
-            return _render_list(root, profile), False
+            attrs["kb.profile"] = profile
+            text = _render_list(root, profile)
 
-        if name == "engine_calibration_kb_search_manuals":
+        elif name == "engine_calibration_kb_search_manuals":
             query = str(arguments["query"])
             source_id = arguments.get("source_id")
             if source_id is not None:
                 source_id = str(source_id) or None
             limit = int(arguments.get("limit", 10))
+            attrs["kb.query"] = query
+            attrs["kb.source_id"] = source_id
             hits = refs_mod.search_raw_texts(root, query, source_id=source_id, limit=limit)
-            return json.dumps({"query": query, "hits": hits}, indent=2, ensure_ascii=True), False
+            attrs["kb.hit_count"] = len(hits)
+            if hits:
+                attrs["kb.top_id"] = hits[0]["source_id"]
+            text = json.dumps({"query": query, "hits": hits}, indent=2, ensure_ascii=True)
 
-        if name == "engine_calibration_kb_calculate":
+        elif name == "engine_calibration_kb_calculate":
             calc_name = str(arguments["calculator"])
+            attrs["kb.calculator"] = calc_name
             if calc_name == "list":
                 meta = {
                     k: {
@@ -348,16 +391,44 @@ def dispatch_tool(root: Path, name: str, arguments: dict[str, Any]) -> tuple[str
                     }
                     for k, v in sorted(calc_mod.CALCULATORS.items())
                 }
-                return json.dumps(meta, indent=2, ensure_ascii=True), False
-            params = arguments.get("params") or {}
-            if not isinstance(params, dict):
-                return "params must be a JSON object.", True
-            res = calc_mod.run_calculator(calc_name, params)
-            return json.dumps(res, indent=2, ensure_ascii=True), False
+                text = json.dumps(meta, indent=2, ensure_ascii=True)
+            else:
+                params = arguments.get("params") or {}
+                if not isinstance(params, dict):
+                    text = "params must be a JSON object."
+                    is_error = True
+                    err_type = "TypeError"
+                    err_msg = text
+                else:
+                    res = calc_mod.run_calculator(calc_name, params)
+                    attrs["kb.warning_count"] = len(res.get("warnings", []))
+                    text = json.dumps(res, indent=2, ensure_ascii=True)
 
-        return f"Unknown tool: {name}", True
+        else:
+            text = f"Unknown tool: {name}"
+            is_error = True
+            err_type = "UnknownTool"
+            err_msg = text
+
     except Exception as exc:
-        return f"Error executing {name}: {exc}", True
+        text = f"Error executing {name}: {exc}"
+        is_error = True
+        err_type = type(exc).__name__
+        err_msg = str(exc)
+
+    attrs["kb.response_bytes"] = len(text.encode("utf-8"))
+    telemetry_mod.record_event(
+        root,
+        tool_name=name,
+        channel="mcp",
+        start_ns=start_ns,
+        is_error=is_error,
+        error_type=err_type,
+        error_message=err_msg,
+        attributes=attrs,
+        background_otlp=True,
+    )
+    return text, is_error
 
 
 def read_resource(root: Path, uri: str) -> dict[str, Any]:
@@ -457,10 +528,35 @@ def handle_request(msg: dict[str, Any], root: Path) -> dict[str, Any] | None:
 
     if method == "resources/read":
         uri = str(params.get("uri", ""))
+        start_ns = time.time_ns()
         try:
             item = read_resource(root, uri)
+            telemetry_mod.record_event(
+                root,
+                tool_name="resources/read",
+                operation="read_resource",
+                channel="mcp",
+                start_ns=start_ns,
+                attributes={
+                    "kb.resource_uri": uri,
+                    "kb.response_bytes": len(str(item.get("text", "")).encode("utf-8")),
+                },
+                background_otlp=True,
+            )
             return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [item]}}
         except KeyError as exc:
+            telemetry_mod.record_event(
+                root,
+                tool_name="resources/read",
+                operation="read_resource",
+                channel="mcp",
+                start_ns=start_ns,
+                is_error=True,
+                error_type="KeyError",
+                error_message=str(exc),
+                attributes={"kb.resource_uri": uri},
+                background_otlp=True,
+            )
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,

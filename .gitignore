@@ -6,6 +6,9 @@ build/index.sqlite-wal
 # Downloaded reference sources and extracted text cache (rebuilt via `python3 tools/kb.py refs fetch`)
 raw/
 
+# Local usage telemetry logs (analyzed via `python3 tools/kb.py stats`)
+logs/
+
 # Python / OS artifacts
 __pycache__/
 *.py[cod]

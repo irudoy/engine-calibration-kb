@@ -33,9 +33,10 @@ engine-calibration-kb/
 |   |-- tree.json        # Hierarchical L0 domain/topic tree
 |   `-- index.sqlite     # Local SQLite FTS5 index (gitignored, rebuilt automatically)
 |-- tools/
-|   |-- kb.py            # Zero-dependency CLI (build, bootstrap, search, show, impact, path, diagnose, calc, check, bench)
+|   |-- kb.py            # Zero-dependency CLI (build, bootstrap, search, show, impact, path, diagnose, calc, stats, check, bench)
 |   |-- calc.py          # Physics-grounded engineering calculators (Draper knock, injector/KRKTE, E85, air mass, turbo, EOI, MAF, BMEP)
 |   |-- mcp_server.py    # Zero-dependency local MCP server over stdio (JSON-RPC 2.0)
+|   |-- telemetry.py     # Local JSONL usage telemetry (OTel GenAI SemConv) and optional OTLP/HTTP JSON span exporter
 |   `-- refs.py          # Reference fetcher, extractor, OCR fallback, and raw corpus search engine
 `-- tests/
     `-- test_kb.py       # Unit, integrity, MCP, and benchmark tests (`python3 -m unittest`)
@@ -82,6 +83,10 @@ python3 tools/kb.py calc diesel_eoi --rpm 4000 --duration-us 1200 --soi-btdc 14 
 python3 tools/kb.py list
 python3 tools/kb.py sources
 
+# Inspect local usage telemetry and KB improvement gaps
+python3 tools/kb.py stats
+python3 tools/kb.py stats --days 30 --gaps
+
 # Manage local raw/ reference cache (gitignored) and sources.lock.toml (tracked)
 python3 tools/kb.py refs status
 python3 tools/kb.py refs coverage
@@ -116,6 +121,20 @@ When using the CLI directly instead of MCP, instruct the agent at the start of a
 1. Run `python3 /path/to/engine-calibration-kb/tools/kb.py bootstrap --profile <profile>` to load core invariants, taxonomy, formulas, and the graph map.
 2. Use `search`, `diagnose`, `show --level l1`, `impact`, and `path` to pull only the exact nodes needed instead of loading the entire repository.
 3. Escalate to `show --level l2` or `refs search` only for the specific topics and primary references relevant to the active decision.
+
+## Usage Telemetry & OpenTelemetry Export
+
+Both the MCP server and CLI query commands record lightweight, fail-silent usage events to local `logs/usage.jsonl` (gitignored) using OpenTelemetry GenAI Semantic Conventions (`gen_ai.operation.name`, `gen_ai.tool.name`, `duration_ms`, `error.type`) plus KB-specific signals (`kb.channel`, `kb.hit_count`, `kb.top_id`, `kb.top_score`, `kb.level`, `kb.path_mode`, `kb.calculator`).
+
+- Analyze usage and detect zero-hit queries, weak search scores, unreachable graph paths, tool errors, and `L1 -> L2` escalations:
+  ```bash
+  python3 tools/kb.py stats
+  python3 tools/kb.py stats --days 30 --gaps
+  ```
+- Export spans to any OpenTelemetry Collector (Grafana Tempo, Jaeger, Arize/Phoenix, ClickHouse) over standard OTLP/HTTP JSON with zero extra dependencies by setting standard OTel environment variables:
+  - `OTEL_EXPORTER_OTLP_ENDPOINT` (e.g., `http://127.0.0.1:4318`) or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
+  - `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`, and optional W3C `TRACEPARENT`
+- Disable local and OTLP telemetry completely with `ENGINE_KB_TELEMETRY=0`, or redirect the JSONL path with `ENGINE_KB_TELEMETRY_PATH`.
 
 ## Running Tests
 
