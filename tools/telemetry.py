@@ -1358,7 +1358,7 @@ def format_stats_report(report: dict[str, Any], *, gaps_only: bool = False) -> s
                 "",
                 "## Overview",
                 f"- Events: {ov['total_events']} | Sessions: {ov['unique_sessions']} | Channels: {ch_str}",
-                f"- Errors: {ov['errors']} ({ov['error_rate_pct']}%) | OTLP export: {otlp_state}",
+                f"- Errors: {ov['errors']} ({ov['error_rate_pct']}%) | CLI OTLP env: {otlp_state}",
                 f"- Latency (ms): avg={lat['avg']}, p50={lat['p50']}, p95={lat['p95']}, max={lat['max']}",
                 f"- Total response payload: {ov['total_response_bytes'] / 1024:.1f} KB",
             ]
